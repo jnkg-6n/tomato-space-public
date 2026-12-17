@@ -1,10 +1,22 @@
 "use client";
-import { Bell, Check, ChevronDown, Leaf, Volume2, VolumeX, X } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  Flower2,
+  Leaf,
+  Snowflake,
+  Sun,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Footprints } from "./footprints";
+import { type Season, seasons } from "./island/seasons";
 import { Plans } from "./plans";
 import { useAttendance, useStudy } from "./study";
 import { sceneFor, scenes, switchScene } from "./study-state";
@@ -13,7 +25,12 @@ const Reading = dynamic(() => import("./reading"), {
   ssr: false,
   loading: () => <p>正在打开书架…</p>,
 });
-export function SpaceHeader({ island = false }: { island?: boolean }) {
+const seasonIcons = { 春季: Flower2, 夏季: Sun, 秋季: Leaf, 冬季: Snowflake };
+export function SpaceHeader({
+  island,
+}: {
+  island?: { season: Season; choose: (season: Season) => void };
+}) {
   const router = useRouter();
   const { s, update, playing, toggle } = useStudy();
   const scene = sceneFor(s.scene);
@@ -35,6 +52,7 @@ export function SpaceHeader({ island = false }: { island?: boolean }) {
   const popup = useRef<HTMLDialogElement>(null);
   const tasks = s.tasks;
   const current = panel || (island ? "小岛" : "首页");
+  const seasonal = island && !panel;
   function canLeave() {
     return (
       !dialog.current?.querySelector(".planStudio[data-dirty], .writing") ||
@@ -47,7 +65,7 @@ export function SpaceHeader({ island = false }: { island?: boolean }) {
     showUtility("");
     if (label === "首页" || label === "小岛") {
       open("");
-      if (island !== (label === "小岛")) router.push(label === "首页" ? "/" : "/island");
+      if (Boolean(island) !== (label === "小岛")) router.push(label === "首页" ? "/" : "/island");
     } else open(label);
   }
   useEffect(() => {
@@ -120,38 +138,54 @@ export function SpaceHeader({ island = false }: { island?: boolean }) {
               aria-controls="scene-options"
               onClick={() => setMenu(choosing ? "nav" : "scenes")}
             >
-              背景
+              {seasonal ? "季节" : "背景"}
               <ChevronDown />
             </button>
             {choosing && (
               <span id="scene-options" className="sceneOptions">
-                {scenes.map((item) => (
-                  <button
-                    type="button"
-                    key={item.id}
-                    aria-pressed={scene.id === item.id}
-                    onClick={() => {
-                      if (island && !canLeave()) return;
-                      update(switchScene(s, item.id));
-                      if (island) {
-                        open("");
-                        router.push("/");
-                      }
-                      setMenu("nav");
-                      sceneButton.current?.focus();
-                    }}
-                  >
-                    <Image
-                      src={`/previews/${item.id}.webp`}
-                      alt=""
-                      width={64}
-                      height={36}
-                      unoptimized
-                    />
-                    {item.name}
-                    {scene.id === item.id && <Check />}
-                  </button>
-                ))}
+                {seasonal
+                  ? seasons.map((name) => {
+                      const Icon = seasonIcons[name];
+                      return (
+                        <button
+                          type="button"
+                          key={name}
+                          data-season={name}
+                          aria-pressed={island.season === name}
+                          onClick={() => {
+                            island.choose(name);
+                            setMenu("nav");
+                            sceneButton.current?.focus();
+                          }}
+                        >
+                          <Icon />
+                          {name}
+                          {island.season === name && <Check />}
+                        </button>
+                      );
+                    })
+                  : scenes.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        aria-pressed={scene.id === item.id}
+                        onClick={() => {
+                          update(switchScene(s, item.id));
+                          setMenu("nav");
+                          sceneButton.current?.focus();
+                        }}
+                      >
+                        <Image
+                          src={`/previews/${item.id}.webp`}
+                          alt=""
+                          width={64}
+                          height={36}
+                          unoptimized
+                        />
+                        {item.name}
+                        {scene.id === item.id && <Check />}
+                      </button>
+                    ))}
               </span>
             )}
           </span>

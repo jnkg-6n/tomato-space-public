@@ -1134,6 +1134,30 @@ nav:has(.sceneOptions) {
   margin-left: auto;
   width: 1em;
 }
+.sceneOptions:has([data-season]) {
+  width: clamp(146px, 10rem, 210px);
+}
+.sceneOptions [data-season] {
+  padding: 10px 13px;
+}
+.sceneOptions [data-season] svg:first-child {
+  margin: 0 4px 0 0;
+  width: 1.3em;
+  height: 1.3em;
+  color: var(--leaf);
+}
+[data-season="春季"] {
+  --leaf: #ffbace;
+}
+[data-season="夏季"] {
+  --leaf: #ffe296;
+}
+[data-season="秋季"] {
+  --leaf: #ffa370;
+}
+[data-season="冬季"] {
+  --leaf: #bbe2ff;
+}
 .sceneOptions button:is(:hover, :focus-visible) {
   background: #ffffff12;
 }

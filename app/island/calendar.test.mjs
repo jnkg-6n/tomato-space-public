@@ -1,6 +1,31 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dateKey, monthView, sign, visitIsland } from "./calendar.ts";
+import { seasonFor, seasons, weatherFor } from "./seasons.ts";
+
+test("按本地月份选季节，冬季降雪，其余季节降雨", () => {
+  assert.deepEqual(
+    Array.from({ length: 12 }, (_, i) => seasonFor(i + 1)),
+    [
+      "冬季",
+      "冬季",
+      "春季",
+      "春季",
+      "春季",
+      "夏季",
+      "夏季",
+      "夏季",
+      "秋季",
+      "秋季",
+      "秋季",
+      "冬季",
+    ],
+  );
+  for (const season of seasons) {
+    assert.equal(weatherFor(season, 0), season === "冬季" ? "飘雪" : "细雨");
+    assert.equal(weatherFor(season, 0.99), "晴朗");
+  }
+});
 
 function mock() {
   const data = new Map();

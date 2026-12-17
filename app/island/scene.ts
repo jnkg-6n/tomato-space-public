@@ -6,6 +6,8 @@ import { ferry } from "./ferry";
 import { landscape } from "./landscape";
 import { market } from "./market";
 import { createModelKit } from "./models";
+import type { Season, Weather } from "./seasons";
+import { weatherLayer } from "./weather";
 
 type Status = { night: boolean; sailing: boolean; message: string };
 export function createIsland(host: HTMLElement, report: (s: Status) => void) {
@@ -49,13 +51,14 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
   const skyMat = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { night: { value: 0 } },
+    uniforms: { night: { value: 0 }, clouds: { value: 0 }, horizon: { value: new T.Color() } },
     vertexShader:
       "varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 v;uniform float night;
+    fragmentShader: `varying vec3 v;uniform float night,clouds;uniform vec3 horizon;
  void main(){
  float h=max(0.,normalize(v).y);
- vec3 dusk=mix(vec3(1.,.45,.24),vec3(.31,.26,.53),smoothstep(.0,.15,h));
+ vec3 dusk=mix(horizon,vec3(.31,.26,.53),smoothstep(.0,.15,h));
+ dusk=mix(dusk,vec3(.26,.34,.48),clouds*.74);
  dusk=mix(dusk,vec3(.027,.07,.22),smoothstep(.1,.4,h));
  vec3 dark=mix(vec3(.105,.15,.28),vec3(.006,.013,.065),smoothstep(0.,.24,h));
  gl_FragColor=vec4(mix(dusk,dark,night),1.);
@@ -136,7 +139,8 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
     ridges.push(mountain);
     scene.add(mountain);
   }
-  landscape(scene, kit, random);
+  const grove = group(scene);
+  const precipitation = weatherLayer(scene);
   const { house, windows, guests, stalls } = market(scene, kit, random);
   const { lamps, targets, path, arc } = boardwalk(scene, kit);
   const { boat } = ferry(scene, kit);
@@ -234,6 +238,39 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
   });
 
   const original = ridges.map((r) => r.material.color.clone());
+  let season: Season | undefined,
+    weather: Weather = "晴朗";
+  function climate(next: Season, sky: Weather) {
+    weather = sky;
+    if (next === season) return;
+    season = next;
+    grove.traverse((o) => {
+      if (o instanceof T.Mesh) o.geometry.dispose();
+    });
+    grove.clear();
+    // Keep island geometry independent of the random weather and festival effects.
+    let n = 12345;
+    landscape(
+      grove,
+      kit,
+      () => {
+        n = (Math.imul(1664525, n) + 1013904223) >>> 0;
+        return n / 4294967296;
+      },
+      season,
+    );
+    const [horizon, ...mountains] = {
+      春季: [0xffc1be, 0xc991a4, 0x816c93, 0x425975],
+      夏季: [0xffb47e, 0xb28392, 0x776582, 0x414766],
+      秋季: [0xff9755, 0xc67658, 0x89535d, 0x493748],
+      冬季: [0xd0eafa, 0xa6bfd7, 0x7794b6, 0x415d7f],
+    }[season];
+    skyMat.uniforms.horizon.value.set(horizon);
+    original.forEach((color, i) => {
+      color.set(mountains[i]);
+    });
+    sun.color.set(season === "冬季" ? 0xd2eaff : 0xffc38c);
+  }
   const before = { night: false, sailing: false, windows: true };
   function party(on: boolean) {
     if (on === festival) return;
@@ -348,6 +385,12 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
     last = ms;
     const t = reduce.matches ? 0 : ms / 1000;
     animateFestival(dt, t);
+    if (season) {
+      const cloud = precipitation(season, weather, t, dt, festival || reduce.matches);
+      skyMat.uniforms.clouds.value = cloud;
+      sun.intensity *= 1 - 0.42 * cloud;
+      starMat.opacity *= 1 - cloud;
+    }
     water.uniforms.clock.value = t;
     travel = Math.max(0, travel + dt * (sailing ? 0.135 : -0.24)) % tau;
     const a = 2.56 - travel;
@@ -361,6 +404,7 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
     renderer.render(scene, cam);
   });
   return {
+    climate,
     action,
     lights,
     party,
@@ -369,7 +413,7 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
       orbit.dispose();
       renderer.setAnimationLoop(null);
       scene.traverse((o) => {
-        if (o instanceof T.Mesh || o instanceof T.Points) {
+        if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.LineSegments) {
           o.geometry.dispose();
           o.material.dispose();
         }

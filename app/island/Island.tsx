@@ -19,6 +19,7 @@ import { SpaceHeader } from "../space-header";
 import { modes, useStudy } from "../study";
 import { dateKey, monthView, sign, visitIsland } from "./calendar";
 import type { createIsland } from "./scene";
+import { type Season, seasonFor, seasons, weatherFor } from "./seasons";
 import "./island.css";
 
 function demoRecords() {
@@ -40,8 +41,38 @@ export default function Island({ demo = false }: { demo?: boolean }) {
   const [memory] = useState(() => (demo ? demoRecords() : null));
   const clock = useCallback(() => (demo ? new Date(2026, 3, 30) : new Date()), [demo]);
   const [ready, loaded] = useState(false);
+  const [season, selectSeason] = useState<Season>("夏季");
+  const [weather, setWeather] = useState<ReturnType<typeof weatherFor>>("晴朗");
+  useEffect(() => {
+    let initial = seasonFor(clock().getMonth() + 1);
+    try {
+      const saved = !demo && localStorage.getItem("dengyu-season");
+      initial = seasons.find((name) => name === saved) ?? initial;
+    } catch {}
+    selectSeason(initial);
+  }, [clock, demo]);
+  function choose(next: Season) {
+    selectSeason(next);
+    try {
+      localStorage.setItem("dengyu-season", next);
+    } catch {
+      warn("季节偏好仅在本次访问有效");
+    }
+  }
   const mount = useRef<HTMLDivElement>(null);
   const api = useRef<ReturnType<typeof createIsland> | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let timer: number;
+    function change() {
+      const next = weatherFor(season, Math.random());
+      setWeather(next);
+      api.current?.climate(season, next);
+      timer = window.setTimeout(change, 55000 + Math.random() * 50000);
+    }
+    change();
+    return () => window.clearTimeout(timer);
+  }, [ready, season]);
   const [state, set] = useState({ night: false, sailing: false, message: "正在搭建灯屿…" });
   const [today, date] = useState(""),
     [view, show] = useState<ReturnType<typeof monthView> | null>(null);
@@ -204,7 +235,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
           <span>
             {demo ? "满勤演示 · " : ""}
             {month && month !== current && `${year} 年 ${m} 月 · `}
-            {party ? "满勤之夜" : "湖畔书市"}
+            {party ? "满勤之夜" : `${season} · ${weather}`}
           </span>
         </div>
         <div className="islandVisits">
@@ -347,7 +378,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     content
   ) : (
     <main className="islandPage" data-scene={s.scene}>
-      <SpaceHeader island />
+      <SpaceHeader island={{ season, choose }} />
       {content}
     </main>
   );
