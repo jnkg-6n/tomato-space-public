@@ -5,7 +5,6 @@ import {
   Check,
   ChevronDown,
   CornerDownLeft,
-  Images,
   Leaf,
   Maximize,
   Minimize,
@@ -37,19 +36,22 @@ export default function Home() {
   const attendance = useAttendance();
   const visitIsland = () => {
     open("");
-    expand(false);
+    setMenu("closed");
     router.push("/island");
   };
   useEffect(() => {
     const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && !e.target.closest("nav")) expand(false);
+      if (e.target instanceof Element && !e.target.closest("nav")) setMenu("closed");
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, []);
   const [panel, open] = useState(""),
-    [expanded, expand] = useState(false),
+    [menu, setMenu] = useState<"closed" | "nav" | "scenes">("closed"),
     [full, fullscreen] = useState(false);
+  const expanded = menu !== "closed";
+  const choosing = menu === "scenes";
+  const sceneButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     list = useRef<HTMLDivElement>(null),
     [editId, setEditId] = useState("");
@@ -81,16 +83,26 @@ export default function Home() {
         <nav
           className={expanded ? "expanded" : ""}
           onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") expand(true);
+            if (e.pointerType === "mouse") setMenu("nav");
           }}
           onPointerLeave={(e) => {
-            if (e.pointerType === "mouse") expand(false);
+            if (e.pointerType === "mouse") setMenu("closed");
+          }}
+          onFocus={(e) => {
+            if (choosing && !e.target.closest(".scenePicker")) setMenu("nav");
           }}
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) expand(false);
+            if (!e.currentTarget.contains(e.relatedTarget)) setMenu("closed");
           }}
           onKeyDown={(e) => {
-            if (e.key === "Escape") expand(false);
+            if (e.key !== "Escape") return;
+            if (choosing) {
+              setMenu("nav");
+              sceneButton.current?.focus();
+            } else {
+              setMenu("closed");
+              e.currentTarget.querySelector("button")?.focus();
+            }
           }}
         >
           <button
@@ -98,7 +110,9 @@ export default function Home() {
             className="brand"
             aria-expanded={expanded}
             onClick={(e) =>
-              expand(e.detail && matchMedia("(hover:hover)").matches ? true : !expanded)
+              setMenu(
+                (e.detail && matchMedia("(hover:hover)").matches) || !expanded ? "nav" : "closed",
+              )
             }
           >
             <i>
@@ -107,14 +121,52 @@ export default function Home() {
             番茄空间
           </button>
           <div inert={!expanded}>
-            {["当日", "小岛", "计划", "阅读", "主页"].map((label) => (
+            <span className="scenePicker">
+              <button
+                type="button"
+                ref={sceneButton}
+                aria-expanded={choosing}
+                aria-controls="scene-options"
+                onClick={() => setMenu(choosing ? "nav" : "scenes")}
+              >
+                背景
+                <ChevronDown />
+              </button>
+              {choosing && (
+                <span id="scene-options" className="sceneOptions">
+                  {scenes.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      aria-pressed={scene.id === item.id}
+                      onClick={() => {
+                        update(switchScene(s, item.id));
+                        setMenu("nav");
+                        sceneButton.current?.focus();
+                      }}
+                    >
+                      <Image
+                        src={`/previews/${item.id}.webp`}
+                        alt=""
+                        width={64}
+                        height={36}
+                        unoptimized
+                      />
+                      {item.name}
+                      {scene.id === item.id && <Check />}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </span>
+            {["小岛", "计划", "阅读", "主页"].map((label) => (
               <button
                 type="button"
                 key={label}
                 onClick={() => {
-                  expand(false);
+                  setMenu("closed");
                   if (label === "小岛") visitIsland();
-                  else if (label !== "当日") open(label);
+                  else open(label);
                 }}
               >
                 {label}
@@ -212,15 +264,6 @@ export default function Home() {
           <TaskResize />
         </section>
       </div>
-      <button
-        type="button"
-        className="full sceneSwitch"
-        aria-label="切换背景"
-        title="切换背景"
-        onClick={() => open("切换背景")}
-      >
-        <Images />
-      </button>
       <button type="button" className="sound" onClick={() => open("环境音")}>
         <AudioLines />
         {sounds[s.sound]}
@@ -332,33 +375,6 @@ export default function Home() {
                 </button>
               </footer>
             </form>
-          )}
-          {panel === "切换背景" && (
-            <div className="sceneChoices">
-              {scenes.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  aria-pressed={scene.id === item.id}
-                  onClick={() => {
-                    update(switchScene(s, item.id));
-                    open("");
-                  }}
-                >
-                  <Image
-                    src={`/${item.id}.png`}
-                    alt=""
-                    width={240}
-                    height={135}
-                    sizes="(max-width:560px) 40vw, 240px"
-                  />
-                  <span>
-                    {item.name}
-                    {scene.id === item.id && <Check />}
-                  </span>
-                </button>
-              ))}
-            </div>
           )}
           {panel === "环境音" && (
             <>
