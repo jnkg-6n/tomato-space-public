@@ -27,7 +27,7 @@
     "format": "biome check --write .",
     "lint": "biome check . --error-on-warnings",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test app/reading-state.test.mjs app/study-state.test.mjs app/island/calendar.test.mjs",
+    "test": "node --test app/footprint-state.test.mjs app/reading-state.test.mjs app/study-state.test.mjs app/island/calendar.test.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
     "verify": "npm run check && npm run build"
   },

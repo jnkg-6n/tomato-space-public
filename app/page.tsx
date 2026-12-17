@@ -21,6 +21,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Footprints } from "./footprints";
 import { Plans } from "./plans";
 import { modes, sounds, useAttendance, useStudy } from "./study";
 import { changeTask, newId, sceneFor, scenes, switchScene } from "./study-state";
@@ -159,7 +160,7 @@ export default function Home() {
                 </span>
               )}
             </span>
-            {["小岛", "计划", "阅读", "主页"].map((label) => (
+            {["小岛", "计划", "阅读", "足迹"].map((label) => (
               <button
                 type="button"
                 key={label}
@@ -295,7 +296,8 @@ export default function Home() {
         }}
       >
         <article key={panel}>
-          {panel !== "计划" && panel !== "阅读" && (
+          {panel === "足迹" && <Footprints close={() => open("")} />}
+          {panel !== "计划" && panel !== "阅读" && panel !== "足迹" && (
             <h2>
               {panel === "环境音" ? `${scene.name} · 环境音` : panel}
               <button type="button" aria-label="关闭" onClick={() => open("")}>

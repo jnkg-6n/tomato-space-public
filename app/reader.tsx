@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { useAnnotations } from "./annotations";
 import { type Book, type Content, library, pdfDocument } from "./books";
+import { recordBook } from "./footprint-state";
 import { position } from "./reading-state";
 
 function Pdf({ file, page, ready }: { file: Blob; page: number; ready: () => void }) {
@@ -109,6 +110,16 @@ export function Reader({
   const scroll = useRef<HTMLDivElement>(null);
   const [error, warn] = useState(false);
   const [ready, setReady] = useState(!(content instanceof Blob));
+  const [historyError, warnHistory] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      recordBook(localStorage, { id: book.id, title: book.title, progress }, Date.now());
+      warnHistory(false);
+    } catch {
+      warnHistory(true);
+    }
+  }, [ready, book.id, book.title, progress]);
   const [pdfReady] = useState(() => () => setReady(true));
   const [size, font] = useState(19);
   const timer = useRef<number>(0);
@@ -163,6 +174,7 @@ export function Reader({
   });
   return (
     <div className="reader">
+      {historyError && <p role="alert">阅读足迹未保存，请检查本地存储。</p>}
       <div className="readBar">
         <button
           type="button"

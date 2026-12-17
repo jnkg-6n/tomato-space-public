@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ambience } from "./audio";
+import { importSnapshot, recordChanges } from "./footprint-state";
 import { dateKey, monthView } from "./island/calendar";
 import { defaults, reconcile, restoreStudy } from "./study-state";
 
@@ -10,7 +11,7 @@ const key = "tomato-space-v1";
 
 function loadStudy() {
   const raw = localStorage.getItem(key);
-  return reconcile(raw === null ? defaults : restoreStudy(raw), Date.now());
+  return raw === null ? defaults : restoreStudy(raw);
 }
 function persistStudy(state: typeof defaults) {
   localStorage.setItem(key, JSON.stringify(state));
@@ -24,9 +25,18 @@ function useStudyState() {
   const { mode, left, end, minutes } = s;
   const [audioError, setAudioError] = useState("");
   const [warning, setWarning] = useState("");
+  const [historyWarning, warnHistory] = useState("");
+  const previous = useRef<typeof defaults | null>(null);
   useEffect(() => {
     try {
-      set(loadStudy());
+      const saved = loadStudy();
+      previous.current = saved;
+      try {
+        importSnapshot(localStorage, saved);
+      } catch {
+        warnHistory("无法导入旧记录，原有足迹已保留。");
+      }
+      set(reconcile(saved, Date.now()));
       ready(true);
     } catch {
       setWarning("无法读取本地记录。本次更改仅在当前页面有效，原始数据已保留。");
@@ -34,6 +44,18 @@ function useStudyState() {
   }, []);
   useEffect(() => {
     if (!loaded) return;
+    const old = previous.current;
+    previous.current = s;
+    if (old && (old.end !== s.end || old.tasks !== s.tasks || old.plans !== s.plans)) {
+      try {
+        if (recordChanges(localStorage, old, s, Date.now())) {
+          warnHistory("");
+          window.dispatchEvent(new Event("footprints-change"));
+        }
+      } catch {
+        warnHistory("学习足迹保存失败，请检查本地存储。");
+      }
+    }
     try {
       persistStudy(s);
       setWarning("");
@@ -78,7 +100,15 @@ function useStudyState() {
   const time = [Math.floor(left / 60), left % 60].map((v) => String(v).padStart(2, "0")).join(":");
   const active = !!end || left !== minutes[mode] * 60;
 
-  return { warning: warning || audioError, s, update, playing, toggle, time, active };
+  return {
+    warning: warning || historyWarning || audioError,
+    s,
+    update,
+    playing,
+    toggle,
+    time,
+    active,
+  };
 }
 const StudyContext = createContext<ReturnType<typeof useStudyState> | null>(null);
 export function StudyProvider({ children }: { children: React.ReactNode }) {
