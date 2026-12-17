@@ -191,8 +191,9 @@ export function advanceTimer(old: StudyState, now: number): StudyState {
 }
 export function reconcile(state: StudyState, now: number) {
   const today = new Date(now).toLocaleDateString("sv-SE");
-  if (state.end && state.end <= now && new Date(state.end).toLocaleDateString("sv-SE") !== today) {
-    return startDay(advanceTimer(state, now), today);
+  if (state.end && state.end <= now) {
+    const endDay = new Date(state.end).toLocaleDateString("sv-SE");
+    return startDay(advanceTimer(startDay(state, endDay), now), today);
   }
   return advanceTimer(startDay(state, today), now);
 }

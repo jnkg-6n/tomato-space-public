@@ -69,6 +69,17 @@ test("昨天已结束的计时在今天打开时不重复计入", () => {
   assert.equal(result.rounds, 0);
 });
 
+test("跨年专注按结束日计算轮次，隔天恢复与准时结算一致", () => {
+  const end = new Date(2027, 0, 1, 0, 5).getTime();
+  const running = { ...defaults, date: "2026-12-31", rounds: 3, total: 75, end };
+  const finished = reconcile(running, end);
+  assert.equal(finished.mode, 1);
+  assert.equal(finished.rounds, 1);
+  assert.equal(finished.total, 25);
+  const later = new Date(2027, 0, 2, 9).getTime();
+  assert.deepEqual(reconcile(running, later), reconcile(finished, later));
+});
+
 const step = { id: "a", name: "练习", done: false };
 const plan = { id: "p", name: "数学", goal: "复习", steps: [step, { ...step, id: "b" }] };
 test("同名步骤独立安排，重复加入不复制，双向同步并跨日保留进度", () => {
