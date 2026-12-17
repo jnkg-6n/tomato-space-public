@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["app/**", "*.mjs", "*.json", "!!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "overrides": [
+    {
+      "includes": ["**/*.css"],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+    }
+  ]
+}

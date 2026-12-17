@@ -1,0 +1,22 @@
+Ambient audio assets for 番茄空间
+Source: Moodist, revision 11c0be2200116a3635880d600fd6953899cc51a3
+https://github.com/remvze/moodist/tree/11c0be2200116a3635880d600fd6953899cc51a3/public/sounds
+
+Original paths (files renamed only by removing category directories)
+rain/rain-on-window.mp3
+rain/thunder.mp3
+animals/crickets.mp3
+nature/campfire.mp3
+nature/droplets.mp3
+nature/waves.mp3
+nature/howling-wind.mp3
+nature/walk-in-snow.mp3
+animals/birds.mp3
+nature/river.mp3
+animals/seagulls.mp3
+transport/rowing-boat.mp3
+
+The upstream README identifies third-party audio under CC0 or the Pixabay Content License, without per-file identification. The repository's MIT license does not replace these asset terms.
+https://github.com/remvze/moodist/blob/11c0be2200116a3635880d600fd6953899cc51a3/README.md#third-party-assets
+https://creativecommons.org/publicdomain/zero/1.0/
+https://pixabay.com/service/license-summary/

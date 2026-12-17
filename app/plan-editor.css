@@ -1,0 +1,385 @@
+body:has(.planStudio) {
+  overflow: hidden;
+}
+main:has(.planStudio) :is(nav, aside, .workspace, .full, .sound) {
+  display: none;
+}
+main:has(.planStudio) header {
+  left: 20px;
+  top: 0;
+  height: 48px;
+}
+main:has(.planStudio) .logo {
+  width: 29px;
+  filter: brightness(1.4);
+}
+main:has(.planStudio) .title {
+  position: absolute;
+  left: 26px;
+  top: 96px;
+  width: auto;
+  opacity: 1;
+  filter: brightness(1.35);
+}
+main:has(.planStudio) h1 {
+  font-size: 28px;
+  letter-spacing: 5px;
+}
+main:has(.planStudio) small {
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+dialog.planner:has(.planStudio) {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  overflow: hidden;
+}
+dialog:has(.planStudio)::backdrop {
+  background: transparent;
+}
+.planner article:has(.planStudio) {
+  padding: 0;
+}
+.planner article:has(.planStudio) > h2 {
+  display: none;
+}
+.planStudio {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: #f5f8ff;
+  --rail: clamp(198px, 18vw, 270px);
+}
+.studioBar,
+.studioBar > div,
+.chatHeading,
+.chapterRail > div,
+.planChat form div,
+.line {
+  display: flex;
+  align-items: center;
+}
+.studioBar {
+  height: 48px;
+  flex: none;
+  padding: 0 24px 0 66px;
+  background: linear-gradient(90deg, transparent, #07142399 65px);
+  border-bottom: 1px solid #ffffff1f;
+  font-size: 12px;
+}
+.studioBar button {
+  min-height: 28px;
+  gap: 4px;
+  border-radius: 30px;
+}
+.studioBar svg {
+  width: 15px;
+  height: 15px;
+}
+.studioBar > div {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  gap: 4px;
+}
+.studioBar > div button {
+  padding: 0 10px;
+  color: #cfdaeb;
+}
+.studioBar button[aria-pressed="true"] {
+  background: #e1efffd6;
+  color: #14273c;
+}
+
+.chatHeading svg,
+.chatIntro > svg {
+  color: #ffb298;
+}
+.studioBar .save {
+  padding: 0 15px;
+  background: #ffc3afe6;
+  color: #2f2020;
+  font-weight: 600;
+}
+.studioBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding-left: var(--rail);
+  background: #07192e42;
+  text-shadow: 0 1px 5px #041023b0;
+}
+.chapterRail {
+  position: absolute;
+  inset: 120px auto 0 0;
+  width: var(--rail);
+  padding: 16px 24px;
+  overflow: auto;
+}
+.chapterRail > div {
+  font-size: 13px;
+  color: #cedbea;
+  border-top: 1px solid #ffffff40;
+  padding: 8px 0;
+}
+.chapterRail > div button,
+.chatHeading button,
+.planChat form button {
+  margin-left: auto;
+}
+.chapterRail > button {
+  display: flex;
+  gap: 14px;
+  min-height: 44px;
+}
+.chapterRail span {
+  font-size: 12px;
+  color: #b9cce0;
+}
+.paper {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+
+  scroll-padding-top: 32px;
+}
+.paper > div {
+  max-width: 840px;
+  margin: auto;
+  padding: clamp(32px, 5vh, 66px) clamp(28px, 4vw, 76px) 32vh;
+}
+.planStudio :is(input, textarea) {
+  display: block;
+  min-height: 0;
+  background: none;
+  color: white;
+  text-shadow: 0 1px 4px #041023b0;
+  border: 0;
+  padding: 6px 0;
+  border-radius: 3px;
+  line-height: 1.8;
+  resize: none;
+  field-sizing: content;
+  width: 100%;
+  outline-offset: 3px;
+}
+.planStudio :is(input, textarea):focus {
+  outline: 1px solid #ffffff20;
+  background: #ffffff08;
+}
+.planStudio ::placeholder {
+  color: #edf5ffed;
+}
+.paper .planTitle {
+  font-size: clamp(26px, 2.2vw, 38px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.paper .planTitle::placeholder {
+  color: white;
+}
+.chapter {
+  margin-top: 30px;
+}
+.chapter h3 {
+  font-size: 20px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid #ffffff38;
+  padding-bottom: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chapter h3 span {
+  font-size: 13px;
+  font-weight: 400;
+}
+.chapter p,
+.bubble {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+.line {
+  gap: 4px;
+}
+.line input {
+  min-width: 0;
+}
+.line button[aria-pressed] {
+  min-width: 18px;
+  min-height: 18px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #ffffffab;
+  border-radius: 5px;
+  margin-right: 7px;
+}
+.line button[aria-pressed="true"] {
+  background: #ffaf96;
+  color: #13273a;
+}
+.line button[aria-pressed="true"] + * {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.line button[aria-pressed] svg {
+  width: 15px;
+}
+.line button:disabled {
+  opacity: 0.4;
+}
+.removePlan {
+  margin-top: 48px;
+  color: #ffb5a4;
+}
+.chatRail {
+  width: clamp(304px, 27vw, 480px);
+  border-left: 1px solid #ffffff26;
+  background: #09192c22;
+}
+.planChat {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 22px;
+  gap: 14px;
+}
+.chatHeading {
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.chatLog {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.chatIntro {
+  margin: auto;
+  text-align: center;
+}
+.chatIntro > svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 14px;
+}
+.chatIntro strong {
+  display: block;
+  font-size: 19px;
+}
+.chatIntro button,
+.bubble {
+  background: #06152740;
+  border: 1px solid #ffffff21;
+  border-radius: 16px;
+  padding: 8px 14px;
+  font-size: 14px;
+  margin: 5px auto;
+}
+.bubble {
+  margin: 0 0 0 auto;
+  max-width: 92%;
+  background: #466783;
+}
+.planChat form {
+  background: #06152757;
+  border: 1px solid #ffffff38;
+  border-radius: 17px;
+  padding: 10px 14px;
+}
+.planChat textarea {
+  max-height: 120px;
+}
+.planChat form div {
+  font-size: 12px;
+  color: #ccdaec;
+  margin-top: 10px;
+}
+.planChat form button {
+  border-radius: 50%;
+  background: #ffb39c;
+  color: #162636;
+  min-height: 32px;
+  height: 32px;
+}
+@media (max-width: 900px) {
+  .studioBody {
+    padding: 0;
+    background: #09192c44;
+  }
+  main:has(.planStudio) .title {
+    top: 69px;
+    left: 20px;
+  }
+  main:has(.planStudio) h1 {
+    font-size: 18px;
+  }
+  main:has(.planStudio) small {
+    font-size: 7px;
+    letter-spacing: 2px;
+  }
+  .paper {
+    margin-top: 58px;
+  }
+  main:has(.chatRail:not([hidden]), .chapterRail:not([hidden])) .title,
+  .studioBody:has(.chatRail:not([hidden]), .chapterRail:not([hidden])) .paper {
+    visibility: hidden;
+  }
+  .chatRail,
+  .chapterRail {
+    position: absolute;
+    inset: 0 0 0 auto;
+    background: #0f233974;
+    width: min(92%, 360px);
+    z-index: 2;
+  }
+  .chapterRail {
+    inset: 0 auto 0 0;
+    width: 215px;
+  }
+  .studioBar > div button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 660px) {
+  .studioBar {
+    padding: 0 10px 0 42px;
+    font-size: 12px;
+  }
+  main:has(.planStudio) header {
+    left: 10px;
+  }
+  main:has(.planStudio) .logo {
+    width: 24px;
+  }
+  .studioBar > button span,
+  .studioBar > div svg {
+    display: none;
+  }
+  .studioBar > div {
+    gap: 2px;
+    left: 51%;
+  }
+  .studioBar .save {
+    padding: 4px 10px;
+    min-height: 28px;
+  }
+  .paper > div {
+    padding: 20px 20px 36vh;
+  }
+  .chapter {
+    margin-top: 22px;
+  }
+  .chapter h3 {
+    font-size: 18px;
+  }
+}

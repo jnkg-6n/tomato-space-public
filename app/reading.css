@@ -1,0 +1,512 @@
+body:has(.library) {
+  overflow: hidden;
+}
+main:has(.library) > :not(dialog) {
+  display: none;
+}
+dialog:has(.library) {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: linear-gradient(115deg, #04162aac, #06152740);
+  backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+dialog:has(.library)::backdrop {
+  background: transparent;
+}
+dialog article:has(.library) {
+  padding: 0;
+  height: 100%;
+  overflow: auto;
+}
+.library {
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+.shelf {
+  width: min(90%, 1320px);
+  margin: auto;
+  padding: 4vh 0 64px;
+}
+.shelfHead,
+.shelfTools,
+.shelfTabs,
+.shelfTabs > div,
+.bookItem > div,
+.readBar,
+.continueBook {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shelfHead {
+  justify-content: space-between;
+  letter-spacing: 4px;
+  color: #fce5bb;
+  font-size: 12px;
+}
+.library button {
+  min-width: 36px;
+}
+.shelf h2 {
+  font:
+    500 clamp(32px, 3.4vw, 54px) SimSun,
+    serif;
+  letter-spacing: 5px;
+  margin: 0 auto 0 0;
+}
+.shelfTools {
+  margin: 6px 0 36px;
+  flex-wrap: wrap;
+}
+.shelfTools button,
+.emptyShelf button {
+  padding: 5px 16px;
+  background: #172f4677;
+  border-radius: 24px;
+  border: 1px solid #ffffff30;
+}
+.shelfTools .importBook,
+.emptyShelf button {
+  background: #fce5c6;
+  color: #192f44;
+}
+.continueBook {
+  background: #10263d88;
+  border: 1px solid #ffffff25;
+  border-radius: 16px;
+  padding: 20px 24px;
+  width: 100%;
+  justify-content: flex-start;
+  color: #ffeaca;
+}
+.continueBook strong {
+  font-size: 18px;
+  flex: 1;
+  min-width: 0;
+  color: white;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.continueBook progress,
+.readFoot progress {
+  width: 20%;
+  accent-color: #ffbe97;
+  height: 6px;
+}
+.shelfTabs {
+  margin: 28px 0;
+  border-bottom: 1px solid #ffffff38;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.shelfTabs button {
+  color: #cedaea;
+  font-size: 14px;
+}
+.shelfTabs button[aria-pressed="true"] {
+  color: #ffe2bd;
+  box-shadow: 0 2px #ffcc99;
+}
+.shelfTabs > div {
+  margin-left: auto;
+  background: #0d213960;
+  border-radius: 20px;
+  padding-left: 12px;
+  gap: 0;
+}
+.shelfTabs input,
+.writing input {
+  background: none;
+  border: 0;
+  color: white;
+  min-width: 0;
+}
+.library ::placeholder {
+  color: #cedae9;
+}
+.emptyShelf {
+  margin: 12vh auto;
+  text-align: center;
+  text-shadow: 0 2px 8px #051320;
+}
+.emptyShelf > svg {
+  width: 52px;
+  height: 52px;
+  stroke-width: 1;
+  color: #ffdfb6;
+}
+.emptyShelf h3 {
+  font-size: 25px;
+  margin: 16px 0 8px;
+}
+.emptyShelf p {
+  margin: 8px auto 24px;
+  opacity: 1;
+}
+.bookGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 26px;
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 0.73;
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  padding: 15% 12% 12% 16%;
+  text-align: left;
+  border-radius: 4px 12px 12px 4px;
+  background: linear-gradient(130deg, #566e87, #19334d);
+  box-shadow:
+    0 9px 18px #0511225c,
+    inset 1px 0 #fff3,
+    inset 0 -4px #f6e4d5aa;
+}
+.cover[data-format="EPUB"] {
+  background: linear-gradient(135deg, #537b75, #153b41);
+}
+.cover[data-format="PDF"] {
+  background: linear-gradient(135deg, #9c6550, #502c38);
+}
+.cover[data-format="MD"] {
+  background: linear-gradient(135deg, #706685, #322e4b);
+}
+.cover:before {
+  position: absolute;
+  inset: 0 auto 0 4%;
+  width: 3%;
+  content: "";
+  background: linear-gradient(90deg, #0002, #fff1);
+}
+.cover span {
+  letter-spacing: 3px;
+  font-size: 12px;
+  color: #ffe9c7;
+}
+.cover strong {
+  font:
+    600 21px / 1.45 SimSun,
+    serif;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cover svg {
+  color: #fce1bb;
+}
+.bookItem > div {
+  gap: 2px;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.bookItem span {
+  margin-right: auto;
+}
+.bookItem button[aria-pressed="true"] svg {
+  fill: #ffada0;
+  color: #ffada0;
+}
+.reader,
+.writing {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.readBar {
+  padding: 7px 3vw;
+  background: #071a2bb0;
+  flex: none;
+}
+.readBar strong {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.readBar button {
+  flex: none;
+}
+.readBar button:disabled {
+  opacity: 0.45;
+}
+.readScroll {
+  flex: 1;
+  overflow: auto;
+  background: #07162960;
+}
+.readPaper {
+  padding: 4vh 5vw 8vh;
+  margin: auto;
+  line-height: 2;
+  text-shadow: 0 1px 3px #071323;
+}
+.readPaper :is(p, h1, h2, blockquote, pre, small) {
+  color: inherit;
+  font: inherit;
+  opacity: 1;
+  letter-spacing: normal;
+  display: block;
+}
+.readPaper :is(h1, h2, h3) {
+  font-weight: 600;
+  font-size: 1.4em;
+  margin: 1em 0;
+}
+.readPaper pre {
+  overflow: auto;
+  background: #0d1b2f80;
+  padding: 12px;
+}
+.plainText {
+  white-space: pre-wrap;
+}
+.readPaper canvas {
+  width: 100%;
+  display: block;
+}
+.readFoot {
+  justify-content: center;
+  font-size: 14px;
+}
+.readFoot select {
+  border: 0;
+  color: white;
+  background: #1b3348;
+  padding: 7px;
+  border-radius: 6px;
+}
+.writing textarea {
+  width: min(92%, 880px);
+  margin: 3vh auto;
+  flex: 1;
+  resize: none;
+  background: #0e2239a8;
+  padding: 24px;
+  color: white;
+  line-height: 1.9;
+  font-size: 18px;
+}
+.library [role="alert"] {
+  background: #582c34;
+  padding: 10px;
+}
+@media (max-width: 680px) {
+  .shelf h2 {
+    width: 100%;
+  }
+  .shelfTabs {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .shelfTabs > div {
+    width: 100%;
+  }
+  .bookGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .cover strong {
+    font-size: 17px;
+  }
+  .continueBook {
+    gap: 8px;
+    padding: 16px 10px;
+    font-size: 13px;
+  }
+  .continueBook progress {
+    display: none;
+  }
+  .readBar {
+    gap: 4px;
+  }
+  .readPaper {
+    padding: 2vh 6vw 5vh;
+  }
+}
+
+.readBody {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+.readScroll {
+  min-width: 0;
+}
+.readSide {
+  width: clamp(300px, 26vw, 440px);
+  border-left: 1px solid #ffffff26;
+  background: #0a1b2ec7;
+  overflow: auto;
+}
+.readSide .planChat textarea,
+.notebook textarea {
+  min-height: 0;
+  color: white;
+  field-sizing: content;
+  max-height: 160px;
+  resize: vertical;
+  line-height: 1.65;
+}
+.readSide .planChat textarea {
+  border: 0;
+  background: none;
+}
+.readBar button[aria-pressed="true"] {
+  color: #ffcaad;
+}
+.notebook {
+  padding: 0 20px 24px;
+}
+.noteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notebook > .noteHead {
+  position: sticky;
+  top: 0;
+  padding: 14px 0;
+  background: #11263a;
+  z-index: 1;
+}
+.noteEntry {
+  border-top: 1px solid #ffffff24;
+  padding: 10px 0 18px;
+}
+.noteEntry .noteHead {
+  font-size: 13px;
+  color: #c6d5e7;
+}
+.noteEntry textarea {
+  font-size: 14px;
+  min-height: 62px;
+}
+.quoteText {
+  display: block;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  max-height: 180px;
+  overflow: auto;
+  margin: 4px 0 12px;
+}
+.markTools,
+.noteMessage {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  transform: translateX(-50%);
+  border: 1px solid #ffffff40;
+  border-radius: 16px;
+  background: #11263af7;
+  box-shadow: 0 6px 24px #0315274d;
+  font-size: 14px;
+}
+.library .markTools button {
+  padding: 0 4px;
+  min-width: 30px;
+}
+.noteMessage {
+  left: 50%;
+  bottom: 72px;
+  width: max-content;
+  max-width: 90vw;
+}
+[data-ink] {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffc764;
+  flex: none;
+}
+[data-ink="mint"] {
+  background: #72d9b3;
+}
+[data-ink="sky"] {
+  background: #7cc4ff;
+}
+[data-ink="line"] {
+  height: 2px;
+  background: #ffb197;
+}
+::highlight(reader-gold) {
+  background-color: #ffb62d78;
+}
+::highlight(reader-mint) {
+  background-color: #40dba168;
+}
+::highlight(reader-sky) {
+  background-color: #54abff75;
+}
+::highlight(reader-line) {
+  text-decoration: underline 2px #ffa387;
+}
+.pageImage {
+  position: relative;
+  overflow: hidden;
+}
+.pdfWords {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  line-height: 1;
+  text-shadow: none;
+  --min-font-size: 1;
+}
+.pdfWords :is(span, br) {
+  position: absolute;
+  white-space: pre;
+  transform-origin: 0 0;
+  color: transparent;
+  cursor: text;
+  font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0px));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1))
+    scale(calc(1 / var(--min-font-size)));
+}
+.pdfWords ::selection {
+  background: #4488ef66;
+}
+@media (max-width: 760px) {
+  .readSide {
+    position: absolute;
+    inset: 0 0 0 auto;
+    background: #11263af7;
+    width: min(94%, 360px);
+  }
+  .reader > .readBar:first-child strong {
+    display: none;
+  }
+  .reader > .readBar:first-child {
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 8px;
+    gap: 1px;
+  }
+  .reader > .readBar:first-child button {
+    min-width: 30px;
+    gap: 3px;
+  }
+  .reader > .readBar:first-child svg {
+    width: 16px;
+  }
+}
