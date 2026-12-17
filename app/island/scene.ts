@@ -343,7 +343,7 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
   };
   let last = 0;
   renderer.setAnimationLoop((ms) => {
-    if (ms - last < 32) return;
+    if (ms - last < 32 || !host.clientWidth) return;
     const dt = Math.min((ms - last) / 1000, 0.1);
     last = ms;
     const t = reduce.matches ? 0 : ms / 1000;

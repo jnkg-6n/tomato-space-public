@@ -1,11 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dateKey, monthView, sign } from "./calendar.ts";
+import { dateKey, monthView, sign, visitIsland } from "./calendar.ts";
 
 function mock() {
   const data = new Map();
-  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  return {
+    get length() {
+      return data.size;
+    },
+    key: (i) => Array.from(data.keys())[i] ?? null,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => data.set(k, v),
+  };
 }
+test("来访按自然日去重，不自动点灯，断访保留岛龄", () => {
+  const store = mock();
+  for (let i = 0; i < 2; i++)
+    assert.deepEqual(visitIsland(store, "2026-12-31"), { age: 1, streak: 1 });
+  assert.equal(monthView(store, "2026-12").count, 0);
+  assert.deepEqual(visitIsland(store, "2027-01-01"), { age: 2, streak: 2 });
+  assert.deepEqual(visitIsland(store, "2027-01-03"), { age: 4, streak: 1 });
+});
+test("已有签到计入来访，闰日和重复点灯只算一天", () => {
+  const store = mock();
+  sign(store, new Date(2028, 1, 28));
+  sign(store, new Date(2028, 1, 29));
+  visitIsland(store, "2028-02-29");
+  assert.deepEqual(visitIsland(store, "2028-03-01"), { age: 3, streak: 3 });
+});
 for (const [year, m, len] of [
   [2026, 2, 28],
   [2028, 2, 29],

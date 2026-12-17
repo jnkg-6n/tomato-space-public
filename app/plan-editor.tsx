@@ -164,7 +164,7 @@ export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: strin
     back(next.id);
   }
   return (
-    <div ref={root} className="planStudio">
+    <div ref={root} className="planStudio" data-dirty={initial !== draft || undefined}>
       <div className="studioBar">
         <button type="button" aria-label="返回计划列表" onClick={leave}>
           <ArrowLeft />

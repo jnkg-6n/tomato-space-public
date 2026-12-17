@@ -4,6 +4,7 @@
 html {
   font-size: clamp(12px, min(1vw, 2.05vh), 26px);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --space-top: calc(3.45rem + 12px);
   color-scheme: dark;
 }
 body {
@@ -126,10 +127,17 @@ nav div > button,
   opacity: 0.8;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   width: 6.6rem;
-  gap: 0.6rem;
+  height: 100%;
   font-weight: 700;
+}
+.brand button {
+  height: 100%;
+  padding: 0 0.3rem;
 }
 .brand i {
   width: 1.9rem;
@@ -160,6 +168,25 @@ aside button {
   border-radius: 50%;
   width: 0.46rem;
   height: 0.46rem;
+}
+.needsLight {
+  position: relative;
+}
+.needsLight::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + 0.93rem);
+  top: 20%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffce80;
+  box-shadow: 0 0 6px #ffbc58a8;
+}
+@media (max-width: 360px) {
+  nav:not(.expanded) {
+    left: min(50%, calc(100% - 164px));
+  }
 }
 .avatar {
   background: url(/lake.png) 94% center / cover;
@@ -389,11 +416,11 @@ h2 {
   font-size: 19px;
   margin: 0 0 20px;
 }
-dialog svg {
+dialog :where(article) svg {
   width: 19px;
   height: 19px;
 }
-dialog button {
+dialog :where(article) button {
   min-height: 36px;
   gap: 6px;
 }
@@ -479,7 +506,11 @@ p {
     padding: 0 0.25rem;
   }
   .avatar {
-    display: none;
+    width: 28px;
+    height: 28px;
+  }
+  aside button:not(.avatar) {
+    width: 30px;
   }
   nav.expanded {
     width: min(94vw, 27rem);
@@ -673,7 +704,7 @@ dialog.planner {
   border-radius: 10px;
   border: 1px solid #ffffff30;
 }
-.planner button {
+.planner :where(article) button {
   min-width: 32px;
 }
 .planner button:disabled {
@@ -708,7 +739,7 @@ dialog.planner {
   .planner .step {
     gap: 4px;
   }
-  .planner button {
+  .planner :where(article) button {
     min-height: 42px;
   }
 }
@@ -805,6 +836,24 @@ dialog:has(.planMap)::backdrop {
   margin: auto;
   padding: clamp(16px, 4vh, 54px) 0 80px;
 }
+dialog.spacePanel[open] {
+  padding-top: var(--space-top);
+  overflow: hidden;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.spacePanel > article {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.spacePanel :is(.planMap, .footprints, .shelf) {
+  padding-top: clamp(6px, 1.5vh, 20px);
+}
 .mapTop,
 .mapTitle,
 .mapHeading,
@@ -822,12 +871,6 @@ dialog:has(.planMap)::backdrop {
   font-size: 12px;
   color: #fce4c6;
   font-weight: 600;
-}
-.mapTop button {
-  color: white;
-  border-radius: 50%;
-  width: 36px;
-  background: #10233755;
 }
 .mapTitle {
   align-items: flex-end;

@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, FilePlus2, Heart, Import, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpen, FilePlus2, Heart, Import, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   type Book,
@@ -13,7 +13,7 @@ import { Reader } from "./reader";
 import { useStudy } from "./study";
 import "./reading.css";
 
-export default function Reading({ close }: { close: () => void }) {
+export default function Reading() {
   const { s } = useStudy();
   const [books, set] = useState<Book[]>([]);
   const [active, open] = useState<{ book: Book; content: Content } | null>(null);
@@ -162,9 +162,6 @@ export default function Reading({ close }: { close: () => void }) {
       <div className="shelf">
         <div className="shelfHead">
           <span>READING ROOM</span>
-          <button type="button" aria-label="关闭" onClick={close}>
-            <X />
-          </button>
         </div>
         <div className="shelfTools">
           <h2>听雨书斋</h2>

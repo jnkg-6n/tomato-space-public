@@ -1,0 +1,260 @@
+"use client";
+import { Bell, Check, ChevronDown, Leaf, Volume2, VolumeX, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Footprints } from "./footprints";
+import { Plans } from "./plans";
+import { useAttendance, useStudy } from "./study";
+import { sceneFor, scenes, switchScene } from "./study-state";
+
+const Reading = dynamic(() => import("./reading"), {
+  ssr: false,
+  loading: () => <p>正在打开书架…</p>,
+});
+export function SpaceHeader({ island = false }: { island?: boolean }) {
+  const router = useRouter();
+  const { s, update, playing, toggle } = useStudy();
+  const scene = sceneFor(s.scene);
+  const attendance = useAttendance();
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Element && !e.target.closest("nav")) setMenu("closed");
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
+  const [panel, open] = useState(""),
+    [utility, showUtility] = useState(""),
+    [menu, setMenu] = useState<"closed" | "nav" | "scenes">("closed");
+  const expanded = menu !== "closed";
+  const choosing = menu === "scenes";
+  const sceneButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const popup = useRef<HTMLDialogElement>(null);
+  const tasks = s.tasks;
+  const current = panel || (island ? "小岛" : "首页");
+  function canLeave() {
+    return (
+      !dialog.current?.querySelector(".planStudio[data-dirty], .writing") ||
+      window.confirm("有未保存的修改，确定放弃并切换页面吗？")
+    );
+  }
+  function navigate(label: string) {
+    setMenu("closed");
+    if (!canLeave()) return;
+    showUtility("");
+    if (label === "首页" || label === "小岛") {
+      open("");
+      if (island !== (label === "小岛")) router.push(label === "首页" ? "/" : "/island");
+    } else open(label);
+  }
+  useEffect(() => {
+    if (utility) popup.current?.showModal();
+    else popup.current?.close();
+  }, [utility]);
+  const done = tasks.filter((t) => t.done).length;
+  useEffect(() => {
+    if (panel) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [panel]);
+
+  const bar = (
+    <header>
+      <Image
+        width={48}
+        height={48}
+        style={{ height: "auto" }}
+        src="/tomato.svg"
+        alt="番茄空间"
+        className="logo"
+      />
+      <nav
+        className={expanded ? "expanded" : ""}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") setMenu("nav");
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") setMenu("closed");
+        }}
+        onFocus={(e) => {
+          if (choosing && !e.target.closest(".scenePicker")) setMenu("nav");
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setMenu("closed");
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !expanded) return;
+          e.preventDefault();
+          if (choosing) {
+            setMenu("nav");
+            sceneButton.current?.focus();
+          } else {
+            setMenu("closed");
+            e.currentTarget.querySelector("button")?.focus();
+          }
+        }}
+      >
+        <span className="brand">
+          <button
+            type="button"
+            aria-label={expanded ? "收起导航" : "展开导航"}
+            aria-expanded={expanded}
+            onClick={() => setMenu(expanded ? "closed" : "nav")}
+          >
+            <i>
+              <Leaf size="48%" fill="currentColor" />
+            </i>
+          </button>
+          <button type="button" title="返回首页" onClick={() => navigate("首页")}>
+            番茄空间
+          </button>
+        </span>
+        <div inert={!expanded}>
+          <span className="scenePicker">
+            <button
+              type="button"
+              ref={sceneButton}
+              aria-expanded={choosing}
+              aria-controls="scene-options"
+              onClick={() => setMenu(choosing ? "nav" : "scenes")}
+            >
+              背景
+              <ChevronDown />
+            </button>
+            {choosing && (
+              <span id="scene-options" className="sceneOptions">
+                {scenes.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-pressed={scene.id === item.id}
+                    onClick={() => {
+                      if (island && !canLeave()) return;
+                      update(switchScene(s, item.id));
+                      if (island) {
+                        open("");
+                        router.push("/");
+                      }
+                      setMenu("nav");
+                      sceneButton.current?.focus();
+                    }}
+                  >
+                    <Image
+                      src={`/previews/${item.id}.webp`}
+                      alt=""
+                      width={64}
+                      height={36}
+                      unoptimized
+                    />
+                    {item.name}
+                    {scene.id === item.id && <Check />}
+                  </button>
+                ))}
+              </span>
+            )}
+          </span>
+          {["小岛", "计划", "阅读", "足迹"].map((name) => {
+            const label = current === name ? "首页" : name;
+            const pending = label === "小岛" && attendance?.signed === false;
+            return (
+              <button
+                type="button"
+                key={name}
+                onClick={() => navigate(label)}
+                className={pending ? "needsLight" : undefined}
+                title={pending ? "今日还未签到点灯" : undefined}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+      <aside>
+        <button
+          type="button"
+          aria-label={playing ? "静音" : "开启环境音"}
+          onClick={() => toggle(!playing)}
+        >
+          {playing ? <Volume2 /> : <VolumeX />}
+        </button>
+        <button
+          type="button"
+          aria-label="通知"
+          className={s.read ? "" : "dot"}
+          onClick={() => {
+            showUtility("通知");
+            update({ read: true });
+          }}
+        >
+          <Bell />
+        </button>
+        <button
+          type="button"
+          aria-label="个人主页"
+          className="avatar"
+          onClick={() => showUtility("主页")}
+        />
+      </aside>
+    </header>
+  );
+  return (
+    <>
+      {!panel && bar}
+      <dialog
+        className={panel === "计划" ? "spacePanel planner" : "spacePanel"}
+        ref={dialog}
+        onCancel={(e) => {
+          // File inputs also emit cancel when the system picker is dismissed.
+          if (e.target !== e.currentTarget) return;
+          if (e.currentTarget.querySelector(".planStudio, .writing")) e.preventDefault();
+          else open("");
+        }}
+      >
+        {panel && bar}
+        <article key={panel}>
+          {panel === "足迹" && <Footprints />}
+          {panel === "计划" && <Plans />}
+          {panel === "阅读" && <Reading />}
+        </article>
+      </dialog>
+      <dialog
+        ref={popup}
+        onCancel={() => showUtility("")}
+        onPointerDown={(e) => {
+          if (e.target === popup.current) showUtility("");
+        }}
+      >
+        <article>
+          <h2>
+            {utility}
+            <button type="button" aria-label="关闭" onClick={() => showUtility("")}>
+              <X />
+            </button>
+          </h2>
+          {utility === "通知" &&
+            s.notes
+              .map((note, i) => ({ id: `${note}-${s.notes.length - i}`, note }))
+              .map(({ id, note }) => <p key={id}>{note}</p>)}
+          {utility === "主页" && (
+            <>
+              <p>
+                今日专注　{s.total} 分钟 · {s.rounds} 轮
+              </p>
+              <p>
+                完成任务　{done} / {tasks.length}
+              </p>
+              <button type="button" className="choice" onClick={() => navigate("小岛")}>
+                灯屿签到　{attendance && `${attendance.count} / ${attendance.total} 天`}
+                <span>{attendance?.signed ? "今日已签到" : "去点灯"} ›</span>
+              </button>
+              <p>记录保存在当前浏览器</p>
+            </>
+          )}
+        </article>
+      </dialog>
+    </>
+  );
+}

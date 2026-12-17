@@ -5,6 +5,29 @@ export function dateKey(now = new Date()) {
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
 }
+// Local calendar dates are compared as UTC midnights so DST cannot shorten a day.
+export function visitIsland(
+  store: Pick<Storage, "getItem" | "setItem" | "key" | "length">,
+  today: string,
+) {
+  const key = `dengyu-visit:${today}`;
+  if (!store.getItem(key)) store.setItem(key, "1");
+  const days = new Set<number>();
+  const current = Date.parse(today) / 86400000;
+  let first = current;
+  for (let i = 0; i < store.length; i++) {
+    const name = store.key(i);
+    const date = name?.match(/^dengyu(?:-visit)?:(\d{4}-\d{2}-\d{2})$/)?.[1];
+    if (!name || !date || date > today || !store.getItem(name)) continue;
+    const n = Date.parse(date) / 86400000;
+    if (!Number.isInteger(n)) continue;
+    days.add(n);
+    first = Math.min(first, n);
+  }
+  let streak = 0;
+  while (days.has(current - streak)) streak++;
+  return { age: current - first + 1, streak };
+}
 export function monthView(store: Pick<Storage, "getItem">, month: string) {
   const [year, m] = month.split("-").map(Number);
   const count = new Date(year, m, 0).getDate();

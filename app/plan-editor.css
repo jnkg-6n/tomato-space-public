@@ -1,22 +1,13 @@
 body:has(.planStudio) {
   overflow: hidden;
 }
-main:has(.planStudio) :is(nav, aside, .workspace, .full, .sound) {
+main:has(.planStudio) :is(.workspace, .full, .sound) {
   display: none;
-}
-main:has(.planStudio) header {
-  left: 20px;
-  top: 0;
-  height: 48px;
-}
-main:has(.planStudio) .logo {
-  width: 29px;
-  filter: brightness(1.4);
 }
 main:has(.planStudio) .title {
   position: absolute;
   left: 26px;
-  top: 96px;
+  top: calc(96px + var(--space-top));
   width: auto;
   opacity: 1;
   filter: brightness(1.35);
@@ -50,7 +41,7 @@ dialog:has(.planStudio)::backdrop {
   display: none;
 }
 .planStudio {
-  height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   color: #f5f8ff;
@@ -68,7 +59,7 @@ dialog:has(.planStudio)::backdrop {
 .studioBar {
   height: 48px;
   flex: none;
-  padding: 0 24px 0 66px;
+  padding: 0 24px;
   background: linear-gradient(90deg, transparent, #07142399 65px);
   border-bottom: 1px solid #ffffff1f;
   font-size: 12px;
@@ -317,7 +308,7 @@ dialog:has(.planStudio)::backdrop {
     background: #09192c44;
   }
   main:has(.planStudio) .title {
-    top: 69px;
+    top: calc(69px + var(--space-top));
     left: 20px;
   }
   main:has(.planStudio) h1 {
@@ -352,14 +343,8 @@ dialog:has(.planStudio)::backdrop {
 }
 @media (max-width: 660px) {
   .studioBar {
-    padding: 0 10px 0 42px;
+    padding: 0 10px;
     font-size: 12px;
-  }
-  main:has(.planStudio) header {
-    left: 10px;
-  }
-  main:has(.planStudio) .logo {
-    width: 24px;
   }
   .studioBar > button span,
   .studioBar > div svg {

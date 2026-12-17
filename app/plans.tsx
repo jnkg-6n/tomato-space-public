@@ -7,14 +7,13 @@ import {
   Pencil,
   Plus,
   Target,
-  X,
 } from "lucide-react";
 import { useState } from "react";
 import { PlanEditor } from "./plan-editor";
 import { useStudy } from "./study";
 import { changeTask, newId, type Plan, schedule } from "./study-state";
 
-export function Plans({ close }: { close: () => void }) {
+export function Plans() {
   const { s, update } = useStudy();
   const [draft, setDraft] = useState<Plan | null>(null);
   const [selected, select] = useState("");
@@ -42,9 +41,6 @@ export function Plans({ close }: { close: () => void }) {
     <div className="planMap">
       <div className="mapTop">
         <span>LEARNING MAP</span>
-        <button type="button" aria-label="关闭" onClick={close}>
-          <X />
-        </button>
       </div>
       <div className="mapTitle">
         <div>

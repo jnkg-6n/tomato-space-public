@@ -92,7 +92,7 @@ function Review({
     </div>
   );
 }
-export function Footprints({ close }: { close: () => void }) {
+export function Footprints() {
   const { s, warning } = useStudy();
   const today = s.date || localDay(Date.now());
   const [selected, select] = useState("");
@@ -136,21 +136,6 @@ export function Footprints({ close }: { close: () => void }) {
         <div>
           <Steps /> 学习足迹
         </div>
-        <button type="button" aria-label="关闭足迹" title="返回首页" onClick={close}>
-          <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" strokeLinecap="round">
-            <path
-              className="fpTomato"
-              stroke="#ffa185"
-              d="M24 12C12 6 2 16 5 28s15 19 24 15S47 26 42 17c-3-6-10-9-18-5Z"
-            />
-            <path
-              stroke="#b6df9d"
-              strokeWidth="3"
-              d="M24 13Q23 6 27 3M13 10Q20 8 24 13Q31 8 36 10M19 17l5-4 5 4"
-            />
-            <path stroke="white" strokeWidth="3.3" d="M17.5 21.5l13 13m0-13-13 13" />
-          </svg>
-        </button>
       </div>
       {(damaged || warning) && (
         <p role="alert">{warning || "部分足迹无法读取，原始记录已保留。"}</p>

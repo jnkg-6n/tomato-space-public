@@ -1,3 +1,18 @@
+.islandPage {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+}
+.islandPage:has(.planStudio) .island {
+  display: none;
+}
+.islandPage header {
+  pointer-events: none;
+}
+.islandPage :is(nav, aside) {
+  pointer-events: auto;
+}
 .island {
   position: fixed;
   inset: 0;
@@ -29,6 +44,16 @@
   display: flex;
   justify-content: space-between;
 }
+.islandPage .islandTop {
+  top: calc(3.45rem + 12px);
+  left: 1.65%;
+  right: 1.65%;
+  justify-content: flex-end;
+}
+.islandPage .islandControls button {
+  width: clamp(40px, 3.3rem, 58px);
+  padding: 0;
+}
 .islandTop div,
 .islandTop a,
 .islandTools {
@@ -56,6 +81,49 @@
 }
 .islandName {
   top: 92px;
+  width: fit-content;
+  right: auto;
+  text-shadow:
+    0 1px 4px #18203baa,
+    0 1px 14px #11143355;
+}
+.islandPage .islandName {
+  top: calc(3.45rem + 18px);
+  left: 2.1%;
+}
+.islandName time {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.islandTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 3px 0 9px;
+}
+.islandVisits {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 30px;
+  border: 1px solid #ffffff29;
+  background: #13233869;
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  width: fit-content;
+}
+.islandVisits strong {
+  font-size: 16px;
+  color: #ffe4ae;
+  font-variant-numeric: tabular-nums;
+}
+.islandVisits i {
+  width: 1px;
+  height: 13px;
+  background: #ffffff54;
+  margin: 0 6px;
 }
 .islandName h1 {
   font:
@@ -81,10 +149,74 @@
 .islandTools {
   padding: 3px 7px;
 }
+.dailyLight {
+  position: relative;
+}
+.dailyLight span {
+  position: absolute;
+  bottom: calc(100% + 15px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  padding: 6px 13px;
+  border-radius: 12px;
+  background: #392c25e8;
+  color: #ffe5ad;
+  font-size: 13px;
+  box-shadow: 0 4px 12px #1b101832;
+}
+.dailyLight span::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-top-color: #392c25e8;
+}
+.islandBottom:has(.dailyLight span) {
+  gap: 56px;
+}
+.dailyLight .sign:enabled {
+  box-shadow: 0 0 16px #ffc46670;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dailyLight .sign:enabled {
+    animation: lampGlow 2.4s ease-in-out 3;
+  }
+}
+@keyframes lampGlow {
+  50% {
+    box-shadow:
+      0 0 0 4px #ffdc9136,
+      0 0 26px #ffbb50b0;
+  }
+}
 .islandTools button + button {
   border-left: 1px solid #ffffff25;
 }
-@media (max-width: 600px) {
+@media (max-width: 660px) {
+  .islandPage .islandName {
+    left: 4%;
+  }
+  .islandPage .islandTop {
+    right: 4%;
+    left: 4%;
+  }
+  .islandPage .islandName h1 {
+    font-size: 29px;
+    letter-spacing: 5px;
+  }
+  .islandTitle span {
+    max-width: 92px;
+  }
+  .islandVisits {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .islandPage .islandControls button {
+    width: 37px;
+    min-height: 37px;
+  }
   .islandName {
     top: 82px;
   }
@@ -167,14 +299,30 @@
   transform: translateX(-50%);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 600px) {
+@media (max-width: 660px) {
   .islandTop .islandTimer {
     left: auto;
     right: 0;
-    top: 54px;
+    top: 46px;
+    font-size: 12px;
+    padding: 0 10px;
+    min-height: 32px;
     transform: none;
   }
   .islandTop button {
     padding: 0 10px;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 661px) {
+  .islandPage .islandName {
+    top: 56px;
+  }
+  .islandName h1 {
+    font-size: 26px;
+  }
+  .islandBottom {
+    bottom: 12px;
+    gap: 5px;
   }
 }

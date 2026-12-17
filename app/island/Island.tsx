@@ -11,20 +11,23 @@ import {
   Ship,
   Sparkles,
   Sun,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SpaceHeader } from "../space-header";
 import { modes, useStudy } from "../study";
-import { dateKey, monthView, sign } from "./calendar";
+import { dateKey, monthView, sign, visitIsland } from "./calendar";
 import type { createIsland } from "./scene";
 import "./island.css";
 
 function demoRecords() {
   const data = new Map<string, string>();
   const store = {
+    get length() {
+      return data.size;
+    },
+    key: (i: number) => Array.from(data.keys())[i] ?? null,
     getItem: (k: string) => data.get(k) ?? null,
     setItem: (k: string, v: string) => data.set(k, v),
   };
@@ -32,7 +35,8 @@ function demoRecords() {
   return store;
 }
 export default function Island({ demo = false }: { demo?: boolean }) {
-  const { active, time, s, playing, toggle } = useStudy();
+  const { active, time, s } = useStudy();
+  const [visits, setVisits] = useState<ReturnType<typeof visitIsland> | null>(null);
   const [memory] = useState(() => (demo ? demoRecords() : null));
   const clock = useCallback(() => (demo ? new Date(2026, 3, 30) : new Date()), [demo]);
   const [ready, loaded] = useState(false);
@@ -50,6 +54,14 @@ export default function Island({ demo = false }: { demo?: boolean }) {
   const selected = useRef("");
   const [year, m] = month.split("-").map(Number);
   const signed = view?.days[day - 1];
+  useEffect(() => {
+    if (!today) return;
+    try {
+      setVisits(visitIsland(memory ?? localStorage, today));
+    } catch {
+      setVisits(null);
+    }
+  }, [today, memory]);
   const refresh = useCallback(
     (target = "", play = false) => {
       const key = dateKey(clock());
@@ -132,33 +144,27 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     celebrate(false);
     refresh(dateKey(new Date(year, m - 1 + offset, 1)).slice(0, 7));
   }
-  return (
+  const content = (
     <div className="island">
       <div className="world" ref={mount} />
       <div className="islandTop">
-        <Link href={demo ? "/island" : "/"}>
-          <ArrowLeft />
-          {demo ? "返回小岛" : "番茄空间"}
-        </Link>
+        {demo && (
+          <Link href="/island">
+            <ArrowLeft />
+            返回小岛
+          </Link>
+        )}
         {!demo && active && (
           <Link className="islandTimer" href="/">
             {s.end ? modes[s.mode] : "已暂停"}　{time}
           </Link>
         )}
-        <div>
-          {!demo && (
-            <button
-              type="button"
-              aria-label={playing ? "静音" : "开启环境音"}
-              onClick={() => toggle(!playing)}
-            >
-              {playing ? <Volume2 /> : <VolumeX />}
-            </button>
-          )}
+        <div className="islandControls">
           <button
             type="button"
             onClick={() => api.current?.action("boat")}
             aria-label={state.sailing ? "返航" : "渡船出发"}
+            title={state.sailing ? "返航" : "渡船出发"}
           >
             <Ship />
           </button>
@@ -167,21 +173,44 @@ export default function Island({ demo = false }: { demo?: boolean }) {
             disabled={party || !ready}
             onClick={() => api.current?.action("sky")}
             aria-label="切换昼夜"
+            title="切换昼夜"
           >
             {state.night ? <Sun /> : <Moon />}
           </button>
-          <button type="button" aria-label="视角复位" onClick={() => api.current?.action("reset")}>
+          <button
+            type="button"
+            aria-label="视角复位"
+            title="视角复位"
+            onClick={() => api.current?.action("reset")}
+          >
             <RotateCcw />
           </button>
         </div>
       </div>
       <div className="islandName">
-        <h1>灯屿</h1>
-        <span>
-          {demo ? "满勤演示 · " : ""}
-          {month && `${m} 月 · `}
-          {party ? "满勤之夜" : "湖畔书市"}
-        </span>
+        {today && (
+          <time dateTime={today}>
+            {new Date(`${today}T12:00:00`).toLocaleDateString("zh-CN", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+            {" · "}
+            {new Date(`${today}T12:00:00`).toLocaleDateString("zh-CN", { weekday: "short" })}
+          </time>
+        )}
+        <div className="islandTitle">
+          <h1>灯屿</h1>
+          <span>
+            {demo ? "满勤演示 · " : ""}
+            {month && month !== current && `${year} 年 ${m} 月 · `}
+            {party ? "满勤之夜" : "湖畔书市"}
+          </span>
+        </div>
+        <div className="islandVisits">
+          岛龄 <strong>{visits?.age ?? "–"}</strong> 天 <i /> 连续来访{" "}
+          <strong>{visits?.streak ?? "–"}</strong> 天
+        </div>
       </div>
       <div className="islandBottom">
         <output aria-live="polite">
@@ -220,15 +249,23 @@ export default function Island({ demo = false }: { demo?: boolean }) {
               返回本月
             </button>
           ) : (
-            <button
-              type="button"
-              className="sign"
-              disabled={!view || signed || !ready}
-              onClick={checkIn}
-            >
-              {signed ? <Check /> : <Lightbulb />}
-              {signed ? "今日已签到" : "签到点灯"}
-            </button>
+            <div className="dailyLight">
+              {ready && view && !signed && (
+                <span id="lightReminder" role="status">
+                  今天的灯还没亮
+                </span>
+              )}
+              <button
+                type="button"
+                className="sign"
+                aria-describedby={ready && view && !signed ? "lightReminder" : undefined}
+                disabled={!view || signed || !ready}
+                onClick={checkIn}
+              >
+                {signed ? <Check /> : <Lightbulb />}
+                {signed ? "今日已签到" : "签到点灯"}
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -305,5 +342,13 @@ export default function Island({ demo = false }: { demo?: boolean }) {
         </article>
       </dialog>
     </div>
+  );
+  return demo ? (
+    content
+  ) : (
+    <main className="islandPage" data-scene={s.scene}>
+      <SpaceHeader island />
+      {content}
+    </main>
   );
 }

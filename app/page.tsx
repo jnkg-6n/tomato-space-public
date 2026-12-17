@@ -1,11 +1,9 @@
 "use client";
 import {
   AudioLines,
-  Bell,
   Check,
   ChevronDown,
   CornerDownLeft,
-  Leaf,
   Maximize,
   Minimize,
   Pause,
@@ -17,42 +15,15 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import dynamic from "next/dynamic";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Footprints } from "./footprints";
-import { Plans } from "./plans";
-import { modes, sounds, useAttendance, useStudy } from "./study";
-import { changeTask, newId, sceneFor, scenes, switchScene } from "./study-state";
-
-const Reading = dynamic(() => import("./reading"), {
-  ssr: false,
-  loading: () => <p>正在打开书架…</p>,
-});
+import { SpaceHeader } from "./space-header";
+import { modes, sounds, useStudy } from "./study";
+import { changeTask, newId, sceneFor } from "./study-state";
 export default function Home() {
-  const router = useRouter();
   const { s, update, playing, toggle } = useStudy();
   const scene = sceneFor(s.scene);
-  const attendance = useAttendance();
-  const visitIsland = () => {
-    open("");
-    setMenu("closed");
-    router.push("/island");
-  };
-  useEffect(() => {
-    const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && !e.target.closest("nav")) setMenu("closed");
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, []);
   const [panel, open] = useState(""),
-    [menu, setMenu] = useState<"closed" | "nav" | "scenes">("closed"),
     [full, fullscreen] = useState(false);
-  const expanded = menu !== "closed";
-  const choosing = menu === "scenes";
-  const sceneButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     list = useRef<HTMLDivElement>(null),
     [editId, setEditId] = useState("");
@@ -72,136 +43,7 @@ export default function Home() {
 
   return (
     <main data-scene={scene.id}>
-      <header>
-        <Image
-          width={48}
-          height={48}
-          style={{ height: "auto" }}
-          src="/tomato.svg"
-          alt="番茄空间"
-          className="logo"
-        />
-        <nav
-          className={expanded ? "expanded" : ""}
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") setMenu("nav");
-          }}
-          onPointerLeave={(e) => {
-            if (e.pointerType === "mouse") setMenu("closed");
-          }}
-          onFocus={(e) => {
-            if (choosing && !e.target.closest(".scenePicker")) setMenu("nav");
-          }}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setMenu("closed");
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            if (choosing) {
-              setMenu("nav");
-              sceneButton.current?.focus();
-            } else {
-              setMenu("closed");
-              e.currentTarget.querySelector("button")?.focus();
-            }
-          }}
-        >
-          <button
-            type="button"
-            className="brand"
-            aria-expanded={expanded}
-            onClick={(e) =>
-              setMenu(
-                (e.detail && matchMedia("(hover:hover)").matches) || !expanded ? "nav" : "closed",
-              )
-            }
-          >
-            <i>
-              <Leaf size="48%" fill="currentColor" />
-            </i>
-            番茄空间
-          </button>
-          <div inert={!expanded}>
-            <span className="scenePicker">
-              <button
-                type="button"
-                ref={sceneButton}
-                aria-expanded={choosing}
-                aria-controls="scene-options"
-                onClick={() => setMenu(choosing ? "nav" : "scenes")}
-              >
-                背景
-                <ChevronDown />
-              </button>
-              {choosing && (
-                <span id="scene-options" className="sceneOptions">
-                  {scenes.map((item) => (
-                    <button
-                      type="button"
-                      key={item.id}
-                      aria-pressed={scene.id === item.id}
-                      onClick={() => {
-                        update(switchScene(s, item.id));
-                        setMenu("nav");
-                        sceneButton.current?.focus();
-                      }}
-                    >
-                      <Image
-                        src={`/previews/${item.id}.webp`}
-                        alt=""
-                        width={64}
-                        height={36}
-                        unoptimized
-                      />
-                      {item.name}
-                      {scene.id === item.id && <Check />}
-                    </button>
-                  ))}
-                </span>
-              )}
-            </span>
-            {["小岛", "计划", "阅读", "足迹"].map((label) => (
-              <button
-                type="button"
-                key={label}
-                onClick={() => {
-                  setMenu("closed");
-                  if (label === "小岛") visitIsland();
-                  else open(label);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </nav>
-        <aside>
-          <button
-            type="button"
-            aria-label={playing ? "静音" : "开启环境音"}
-            onClick={() => toggle(!playing)}
-          >
-            {playing ? <Volume2 /> : <VolumeX />}
-          </button>
-          <button
-            type="button"
-            aria-label="通知"
-            className={s.read ? "" : "dot"}
-            onClick={() => {
-              open("通知");
-              update({ read: true });
-            }}
-          >
-            <Bell />
-          </button>
-          <button
-            type="button"
-            aria-label="个人主页"
-            className="avatar"
-            onClick={() => open("主页")}
-          />
-        </aside>
-      </header>
+      <SpaceHeader />
       <section className="title">
         <h1>{scene.name}</h1>
         <small>{scene.subtitle}</small>
@@ -283,28 +125,19 @@ export default function Home() {
         {full ? <Minimize /> : <Maximize />}
       </button>
       <dialog
-        className={panel === "计划" ? "planner" : undefined}
         ref={dialog}
-        onCancel={(e) => {
-          // File inputs also emit cancel when the system picker is dismissed.
-          if (e.target !== e.currentTarget) return;
-          if (e.currentTarget.querySelector(".planStudio, .writing")) e.preventDefault();
-          else open("");
-        }}
+        onCancel={() => open("")}
         onPointerDown={(e) => {
           if (e.target === dialog.current) open("");
         }}
       >
         <article key={panel}>
-          {panel === "足迹" && <Footprints close={() => open("")} />}
-          {panel !== "计划" && panel !== "阅读" && panel !== "足迹" && (
-            <h2>
-              {panel === "环境音" ? `${scene.name} · 环境音` : panel}
-              <button type="button" aria-label="关闭" onClick={() => open("")}>
-                <X />
-              </button>
-            </h2>
-          )}
+          <h2>
+            {panel === "环境音" ? `${scene.name} · 环境音` : panel}
+            <button type="button" aria-label="关闭" onClick={() => open("")}>
+              <X />
+            </button>
+          </h2>
           {panel === "编辑任务" && (
             <form
               onSubmit={(e) => {
@@ -409,27 +242,6 @@ export default function Home() {
                   }}
                 />
               </label>
-            </>
-          )}
-          {panel === "通知" &&
-            s.notes
-              .map((note, i) => ({ id: `${note}-${s.notes.length - i}`, note }))
-              .map(({ id, note }) => <p key={id}>{note}</p>)}
-          {panel === "计划" && <Plans close={() => open("")} />}
-          {panel === "阅读" && <Reading close={() => open("")} />}
-          {panel === "主页" && (
-            <>
-              <p>
-                今日专注　{s.total} 分钟 · {s.rounds} 轮
-              </p>
-              <p>
-                完成任务　{done} / {tasks.length}
-              </p>
-              <button type="button" className="choice" onClick={visitIsland}>
-                灯屿签到　{attendance && `${attendance.count} / ${attendance.total} 天`}
-                <span>{attendance?.signed ? "今日已签到" : "去点灯"} ›</span>
-              </button>
-              <p>记录保存在当前浏览器</p>
             </>
           )}
         </article>

@@ -59,27 +59,6 @@ article:has(.footprints) {
   background: #ffffff14;
   padding: 0 14px;
 }
-.fpHeading button {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-}
-.fpHeading button svg {
-  width: 40px;
-  height: 40px;
-  filter: drop-shadow(0 2px 4px #06142575);
-}
-.fpTomato {
-  fill: #bc5043b8;
-  stroke-width: 2.3;
-  transition: fill 160ms ease;
-}
-.fpHeading button:is(:hover, :focus-visible) {
-  opacity: 1;
-}
-.fpHeading button:is(:hover, :focus-visible) .fpTomato {
-  fill: #db5d49ed;
-}
 .fpStats,
 .footprints section {
   border-radius: 20px;
