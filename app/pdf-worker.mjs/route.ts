@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+
 export const dynamic = "force-static";
 export async function GET() {
   const source = await readFile(

@@ -76,7 +76,7 @@ export async function storeBook(book: Book, content?: Content) {
 }
 export async function pdfDocument(blob: Blob) {
   const pdf = await import("pdfjs-dist");
-  pdf.GlobalWorkerOptions.workerSrc = "/pdf-worker";
+  pdf.GlobalWorkerOptions.workerSrc = "/pdf-worker.mjs";
   const task = pdf.getDocument({ data: await blob.arrayBuffer() });
   try {
     return await task.promise;

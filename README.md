@@ -46,6 +46,12 @@ npm run dev -- -H 127.0.0.1 -p 3130
 - app/page.tsx 管理首页交互。app/island/Island.tsx 负责小岛界面与按需加载。
 - app/island/calendar.ts 管理日期和签到。scene.ts 负责三维生命周期与庆典，models.ts 提供建模工具，landscape、market、boardwalk、ferry 分别管理场景对象。
 
+## 部署到 Cloudflare Pages
+
+在 Cloudflare Pages 导入 GitHub 私有仓库，授权范围选择本仓库。生产分支选 `main`，构建命令填 `npm run verify`，输出目录填 `out`。在构建环境里设置 `NODE_VERSION=24`。Pages 自动提供 `CF_PAGES=1`，构建时会导出静态站点。
+
+在 PowerShell 中可用 `$env:CF_PAGES="1"` 后执行 `npm run verify` 验证相同的构建。验证完成后用 `Remove-Item Env:CF_PAGES` 恢复默认的 Node.js 构建模式。
+
 ## 部署到 Node.js 服务
 
 在独立的发布目录内安装并构建，避免改写正在运行的版本。构建阶段需要开发依赖。
