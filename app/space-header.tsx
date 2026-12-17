@@ -142,7 +142,11 @@ export function SpaceHeader({
               <ChevronDown />
             </button>
             {choosing && (
-              <span id="scene-options" className="sceneOptions">
+              <span
+                id="scene-options"
+                className={seasonal ? "sceneOptions" : "sceneOptions sceneGallery"}
+              >
+                {!seasonal && <span>场景</span>}
                 {seasonal
                   ? seasons.map((name) => {
                       const Icon = seasonIcons[name];
@@ -183,7 +187,6 @@ export function SpaceHeader({
                           unoptimized
                         />
                         {item.name}
-                        {scene.id === item.id && <Check />}
                       </button>
                     ))}
               </span>

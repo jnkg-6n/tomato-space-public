@@ -1,6 +1,12 @@
 body:has(.planStudio) {
   overflow: hidden;
 }
+main:has(.planStudio[data-new]) {
+  --space-top: 0px;
+}
+.planner:has(.planStudio[data-new]) > header {
+  display: none;
+}
 main:has(.planStudio) :is(.workspace, .full, .sound) {
   display: none;
 }
@@ -47,6 +53,74 @@ dialog:has(.planStudio)::backdrop {
   color: #f5f8ff;
   --rail: clamp(198px, 18vw, 270px);
 }
+.planStudio [data-tone="暗色"],
+.planStudio[data-tone="暗色"] {
+  --sheet: #202226;
+  --ink: #eeeef2;
+}
+.planStudio [data-tone="亮色"],
+.planStudio[data-tone="亮色"] {
+  --sheet: #fff;
+  --ink: #222327;
+}
+.planStudio [data-tone="卡其"],
+.planStudio[data-tone="卡其"] {
+  --sheet: #f3ead7;
+  --ink: #493c2b;
+}
+.planStudio [data-tone="抹茶"],
+.planStudio[data-tone="抹茶"] {
+  --sheet: #e1ecdc;
+  --ink: #253e2c;
+}
+.planBackground {
+  position: fixed;
+  inset: 51px 0 auto;
+  margin: 0 auto;
+  width: min(440px, 96vw);
+  max-height: calc(100dvh - 60px);
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid #80808040;
+  color: var(--ink, #eaf3ff);
+  background: var(--sheet, #16283bf5);
+  box-shadow: 0 12px 40px #0003;
+  font-size: 12px;
+}
+.planBackground > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 7px;
+}
+.planBackground button {
+  background: var(--sheet) center / cover;
+  color: var(--ink);
+  min-height: 36px;
+  gap: 4px;
+  border-radius: 11px;
+  border: 1px solid #80808035;
+}
+.planBackground > div:first-child {
+  margin-bottom: 14px;
+}
+.planBackground > div:first-child button {
+  aspect-ratio: 4 / 5;
+  padding-bottom: 9px;
+  align-items: end;
+  color: white;
+}
+.planBackground button:is(:hover, [aria-pressed="true"]) {
+  outline: 2px solid #d98b60;
+  outline-offset: 1px;
+}
+.studioBar .backgroundToggle {
+  background: #ffffff21;
+  margin-right: 5px;
+}
+.planBackground:popover-open + .studioBar .backgroundToggle svg:last-child {
+  rotate: 180deg;
+}
 .studioBar,
 .studioBar > div,
 .chatHeading,
@@ -75,6 +149,7 @@ dialog:has(.planStudio)::backdrop {
 }
 .studioBar > div {
   position: absolute;
+  width: max-content;
   left: 50%;
   translate: -50%;
   gap: 4px;
@@ -366,5 +441,65 @@ dialog:has(.planStudio)::backdrop {
   }
   .chapter h3 {
     font-size: 18px;
+  }
+}
+.planStudio[data-tone] {
+  background: var(--sheet);
+  color: var(--ink);
+  color-scheme: light;
+  --rule: color-mix(in srgb, var(--ink) 17%, transparent);
+  --wash: color-mix(in srgb, var(--ink) 6%, var(--sheet));
+}
+.planStudio[data-tone="暗色"] {
+  color-scheme: dark;
+}
+.planStudio[data-tone] :is(.studioBar, .studioBody, .chapterRail, .chatRail, input, textarea) {
+  background: var(--sheet);
+  color: inherit;
+  text-shadow: none;
+  border-color: var(--rule);
+  outline-color: var(--rule);
+}
+.planStudio[data-tone]
+  :is(
+    .chapterRail > div,
+    .chapterRail span,
+    .chapter h3,
+    .planChat form div,
+    .studioBar > div button,
+    .chatHeading svg,
+    .chatIntro > svg,
+    .line button
+  ) {
+  color: inherit;
+  border-color: var(--rule);
+}
+.planStudio[data-tone] :is(.chatIntro button, .bubble, .planChat form, .backgroundToggle) {
+  background: var(--wash);
+  border-color: var(--rule);
+}
+.planStudio[data-tone] .studioBar button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.planStudio[data-tone] ::placeholder {
+  color: var(--ink);
+  opacity: 0.6;
+}
+.planStudio[data-tone] .chapterRail {
+  top: 0;
+}
+.planStudio[data-tone] .paper {
+  margin-top: 0;
+}
+@media (max-width: 420px) {
+  .planStudio[data-new] .studioBar > div {
+    left: 46%;
+  }
+  .planStudio[data-new] .studioBar > div button {
+    padding: 0 6px;
+  }
+  .planBackground {
+    padding: 10px;
   }
 }

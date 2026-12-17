@@ -3,17 +3,23 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  ChevronDown,
+  Coffee,
   Eye,
+  Image as Landscape,
+  Leaf,
   List,
+  Moon,
   PencilLine,
   Plus,
   Sparkles,
+  Sun,
   Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStudy } from "./study";
-import { newId, type Plan, savePlan } from "./study-state";
+import { newId, type Plan, savePlan, scenes, switchScene } from "./study-state";
 import "./plan-editor.css";
 
 const fields = [
@@ -23,6 +29,12 @@ const fields = [
 ] as const;
 const chapters = [...fields.map((f) => f[1]), "任务安排"];
 const narrow = () => matchMedia("(max-width: 900px)").matches;
+const tones = [
+  { name: "暗色", icon: Moon },
+  { name: "亮色", icon: Sun },
+  { name: "卡其", icon: Coffee },
+  { name: "抹茶", icon: Leaf },
+];
 
 export function Chat({
   close,
@@ -108,6 +120,9 @@ export function Chat({
 export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: string) => void }) {
   const { s, update } = useStudy();
   const [draft, set] = useState(initial);
+  const [tone, setTone] = useState("");
+  const menu = useRef<HTMLDivElement>(null);
+  const BackgroundIcon = tones.find((item) => item.name === tone)?.icon ?? Landscape;
   const [edit, editing] = useState(true);
   const [toc, outline] = useState(() => !narrow());
   const [ai, chat] = useState(() => !narrow());
@@ -164,13 +179,73 @@ export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: strin
     back(next.id);
   }
   return (
-    <div ref={root} className="planStudio" data-dirty={initial !== draft || undefined}>
+    <div
+      ref={root}
+      className="planStudio"
+      data-new={!existing || undefined}
+      data-tone={tone || undefined}
+      data-dirty={initial !== draft || undefined}
+    >
+      {!existing && (
+        <div className="planBackground" popover="auto" id="plan-background" ref={menu}>
+          场景
+          <div>
+            {scenes.map((scene) => (
+              <button
+                key={scene.id}
+                type="button"
+                aria-pressed={!tone && scene.id === s.scene}
+                style={{
+                  backgroundImage: `linear-gradient(transparent 40%, #081321da), url(/previews/${scene.id}.webp)`,
+                }}
+                onClick={() => {
+                  update(switchScene(s, scene.id));
+                  setTone("");
+                  menu.current?.hidePopover();
+                }}
+              >
+                {scene.name}
+              </button>
+            ))}
+          </div>
+          纯色
+          <div>
+            {tones.map(({ name, icon: Icon }) => (
+              <button
+                key={name}
+                data-tone={name}
+                type="button"
+                aria-pressed={tone === name}
+                onClick={() => {
+                  setTone(name);
+                  menu.current?.hidePopover();
+                }}
+              >
+                <Icon />
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="studioBar">
         <button type="button" aria-label="返回计划列表" onClick={leave}>
           <ArrowLeft />
           <span>计划列表</span>
         </button>
         <div>
+          {!existing && (
+            <button
+              type="button"
+              className="backgroundToggle"
+              aria-label="选择背景"
+              popoverTarget="plan-background"
+            >
+              <BackgroundIcon />
+              {tone || "背景"}
+              <ChevronDown />
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={toc}
