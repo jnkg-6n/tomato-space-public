@@ -11,7 +11,8 @@ test("部署记录只统计本月，排除跨页重复记录，不把只读令�
   const now = new Date().toISOString();
   const result = await deployments(
     { PAGES_READ_TOKEN: "test", PAGES_ACCOUNT_ID: "test", PAGES_PROJECT: "test" },
-    async (url) => {
+    async (url, options) => {
+      assert.equal(options.redirect, "manual");
       const page = new URL(url).searchParams.get("page");
       return Response.json({
         result_info: { total_pages: 2, per_page: 2 },

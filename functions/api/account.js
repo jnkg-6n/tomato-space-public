@@ -30,7 +30,7 @@ function backend(env) {
         apikey: env.SUPABASE_SECRET_KEY.trim(),
       },
       body: JSON.stringify(body),
-      redirect: "error",
+      redirect: "manual",
     }).catch(() => {
       throw Error("FETCH-001");
     });
@@ -57,7 +57,7 @@ export async function deployments(env, get = fetch) {
   for (let page = 1; page <= 10; page++) {
     const response = await get(`${root}?page=${page}&per_page=50`, {
       headers: { Authorization: `Bearer ${env.PAGES_READ_TOKEN}` },
-      redirect: "error",
+      redirect: "manual",
     });
     if (!response.ok) throw Error("Pages");
     const { result, result_info: info } = await response.json();
