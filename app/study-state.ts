@@ -60,6 +60,9 @@ export function savePlan(state: StudyState, plan: Plan) {
     tasks: state.tasks.map((t) => steps.get(t.id) ?? t),
   };
 }
+
+type Session = { started?: number; taskId?: string; taskName?: string; planId?: string };
+type Result = Session & { at: number; seconds: number; early: boolean };
 export const defaults = {
   date: "",
   scene: scenes[0].id,
@@ -73,6 +76,11 @@ export const defaults = {
   mode: 0,
   left: 1500,
   end: 0,
+  session: null as Session | null,
+  // Transient settlement for recordChanges. Only the daily footprint persists it.
+  result: null as Result | null,
+  remainder: 0, // Today’s seconds beyond whole minutes.
+  offset: 0, // Elapsed milliseconds within the paused countdown second.
   rounds: 0,
   total: 0,
   notes: ["欢迎来到听雨湖居，点击任务圆圈即可标记完成。"],
@@ -118,6 +126,26 @@ export function restoreStudy(raw: string): StudyState {
     typeof state.read !== "boolean"
   )
     throw new Error("Invalid study fields");
+  state.result = null;
+  const f = state.session;
+  if (
+    !Number.isInteger(state.remainder) ||
+    state.remainder < 0 ||
+    state.remainder >= 60 ||
+    !Number.isInteger(state.offset) ||
+    state.offset < 0 ||
+    state.offset >= 1000 ||
+    (f !== null &&
+      (typeof f !== "object" ||
+        Array.isArray(f) ||
+        state.mode !== 0 ||
+        (f.started !== undefined && (!Number.isSafeInteger(f.started) || f.started < 0)) ||
+        (f.taskId !== undefined &&
+          (typeof f.taskId !== "string" || !f.taskId || typeof f.taskName !== "string")) ||
+        (f.taskName !== undefined && typeof f.taskName !== "string") ||
+        (f.planId !== undefined && typeof f.planId !== "string")))
+  )
+    throw Error("Invalid focus session");
   const used = new Set<string>();
   state.tasks = state.tasks.map((task, i) => {
     if (typeof task?.name !== "string" || typeof task.done !== "boolean")
@@ -165,6 +193,7 @@ export function startDay(state: StudyState, date: string): StudyState {
   return {
     ...state,
     date,
+    remainder: 0,
     rounds: 0,
     total: 0,
     tasks: state.date ? state.tasks.filter((task) => !task.done) : state.tasks,
@@ -180,6 +209,11 @@ export function advanceTimer(old: StudyState, now: number): StudyState {
   const duration = old.minutes[old.mode];
   return {
     ...old,
+    session: null,
+    offset: 0,
+    result: focus
+      ? { ...old.session, at: old.end, seconds: duration * 60, early: false }
+      : old.result,
     mode: next,
     end: 0,
     left: old.minutes[next] * 60,
@@ -196,4 +230,46 @@ export function reconcile(state: StudyState, now: number) {
     return startDay(advanceTimer(startDay(state, endDay), now), today);
   }
   return advanceTimer(startDay(state, today), now);
+}
+
+export function resetTimer(s: StudyState, mode = s.mode): StudyState {
+  return { ...s, mode, end: 0, left: s.minutes[mode] * 60, offset: 0, session: null };
+}
+export function toggleTimer(s: StudyState, now: number): StudyState {
+  if (s.end) {
+    if (now >= s.end) return reconcile(s, now);
+    const left = Math.ceil((s.end - now) / 1000);
+    return { ...s, end: 0, left, offset: left * 1000 - (s.end - now) };
+  }
+  const session =
+    s.mode === 0 && !s.session && s.left === s.minutes[0] * 60 ? { started: now } : s.session;
+  return { ...s, session, end: now + s.left * 1000 - s.offset, offset: 0 };
+}
+export function inFocus(s: StudyState) {
+  return s.mode === 0 && !!(s.end || s.session || s.left !== s.minutes[0] * 60);
+}
+export function finishFocus(state: StudyState, now: number) {
+  const s = reconcile(state, now);
+  if (!inFocus(s)) return s;
+  const seconds = Math.max(0, s.minutes[0] * 60 - s.left);
+  const next = resetTimer(s);
+  if (!seconds) return next;
+  const sum = s.remainder + seconds;
+  return {
+    ...next,
+    total: s.total + Math.floor(sum / 60),
+    remainder: sum % 60,
+    result: { ...s.session, at: now, seconds, early: true },
+  };
+}
+export function startTask(state: StudyState, task: Task, now: number) {
+  if (inFocus(state) && state.session?.taskId === task.id)
+    return state.end ? reconcile(state, now) : toggleTimer(state, now);
+  const s = resetTimer(finishFocus(state, now), 0);
+  const planId = s.plans.find((p) => p.steps.some((t) => t.id === task.id))?.id;
+  return {
+    ...s,
+    end: now + s.left * 1000,
+    session: { started: now, taskId: task.id, taskName: task.name, planId },
+  };
 }

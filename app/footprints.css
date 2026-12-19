@@ -332,6 +332,11 @@ article:has(.footprints) {
 .fpDetail li svg {
   color: var(--mint);
 }
+.fpRange {
+  display: block;
+  margin-top: 4px;
+}
+.fpRange,
 .fpDetail time {
   font-variant-numeric: tabular-nums;
   color: var(--muted);

@@ -16,6 +16,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { account, scopeKey, storage, syncWarning } from "./cloud";
+import { duration } from "./footprint-state";
 import { Footprints } from "./footprints";
 import { dateKey } from "./island/calendar";
 import { type Season, seasons } from "./island/seasons";
@@ -382,7 +383,7 @@ export function SpaceHeader({
                 <span>我的主页 ›</span>
               </button>
               <p>
-                今日专注　{s.total} 分钟 · {s.rounds} 轮
+                今日专注　{duration(s.total + s.remainder / 60)} · {s.rounds} 轮
               </p>
               <p>
                 完成任务　{done} / {tasks.length}

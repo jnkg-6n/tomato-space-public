@@ -5,6 +5,11 @@ export type Entry = {
   kind: "focus" | "task" | "book" | "light";
   at: number;
   label: string;
+  seconds?: number;
+  started?: number;
+  taskId?: string;
+  planId?: string;
+  early?: boolean;
   minutes?: number;
   rounds?: number;
 };
@@ -16,18 +21,43 @@ export function shift(day: string, n: number) {
   const d = new Date(`${day}T12:00:00`);
   return localDay(d.setDate(d.getDate() + n));
 }
+
+export function duration(minutes: number) {
+  const seconds = Math.round(minutes * 60);
+  const h = Math.floor(seconds / 3600),
+    m = Math.floor(seconds / 60) % 60,
+    r = seconds % 60;
+  return [h && `${h} 小时`, m && `${m} 分钟`, r && `${r} 秒`].filter(Boolean).join(" ") || "0 分钟";
+}
+export function investments(history: History) {
+  const tasks = new Map<string, number>(),
+    plans = new Map<string, number>();
+  for (const day of Object.values(history))
+    for (const e of day.entries) {
+      if (e.kind !== "focus" || !e.seconds) continue;
+      if (e.taskId) tasks.set(e.taskId, (tasks.get(e.taskId) ?? 0) + e.seconds);
+      if (e.planId) plans.set(e.planId, (plans.get(e.planId) ?? 0) + e.seconds);
+    }
+  return { tasks, plans };
+}
 export function summary(day?: Day) {
-  let minutes = 0,
+  let seconds = 0,
     rounds = 0,
     tasks = 0,
     books = 0;
   for (const e of day?.entries ?? []) {
-    minutes += e.minutes ?? 0;
+    seconds += e.seconds ?? (e.minutes ?? 0) * 60;
     rounds += e.rounds ?? 0;
     if (e.kind === "task") tasks++;
     if (e.kind === "book") books++;
   }
-  return { minutes, rounds, tasks, books, active: !!(rounds || minutes || tasks || books) };
+  return {
+    minutes: seconds / 60,
+    rounds,
+    tasks,
+    books,
+    active: !!(rounds || seconds || tasks || books),
+  };
 }
 export function overall(history: History, today: string) {
   let minutes = 0,
@@ -51,7 +81,7 @@ export function overall(history: History, today: string) {
     day = shift(day, -1)
   )
     streak++;
-  return { minutes, rounds, days, streak };
+  return { minutes: Math.round(minutes * 60) / 60, rounds, days, streak };
 }
 
 const prefix = "tomato-footprints:";
@@ -71,6 +101,14 @@ export function parseDay(raw: string): Day {
         typeof e.label === "string" &&
         Number.isFinite(e.at) &&
         ["focus", "task", "book"].includes(e.kind) &&
+        (e.seconds === undefined ||
+          (Number.isSafeInteger(e.seconds) &&
+            e.seconds > 0 &&
+            (e.id === "legacy" || e.seconds <= 5400))) &&
+        (e.started === undefined || Number.isSafeInteger(e.started)) &&
+        (e.taskId === undefined || typeof e.taskId === "string") &&
+        (e.planId === undefined || typeof e.planId === "string") &&
+        (e.early === undefined || typeof e.early === "boolean") &&
         Number.isSafeInteger(e.minutes ?? 0) &&
         Number.isSafeInteger(e.rounds ?? 0),
     ) ||
@@ -133,14 +171,15 @@ export function recordBook(
 export function importSnapshot(store: Storage, s: StudyState) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date) || store.getItem(prefix + s.date) !== null) return;
   const day = blank();
-  if (s.total || s.rounds)
+  if (s.total || s.remainder || s.rounds)
     day.entries.push({
       id: "legacy",
       kind: "focus",
       at: 0,
       minutes: s.total,
+      seconds: s.remainder ? s.total * 60 + s.remainder : undefined,
       rounds: s.rounds,
-      label: `专注 ${s.total} 分钟 · ${s.rounds} 轮`,
+      label: `专注 ${duration(s.total + (s.remainder ?? 0) / 60)} · ${s.rounds} 轮`,
     });
   for (const t of s.tasks)
     if (t.done && !t.id.startsWith("sample-"))
@@ -157,19 +196,22 @@ function tasks(s: StudyState) {
 }
 export function recordChanges(store: Storage, old: StudyState, next: StudyState, now: number) {
   let changed = false;
-  if (old.end && old.end <= now && !next.end && old.mode === 0 && next.mode !== 0) {
-    const date = localDay(old.end),
+  const result = next.result;
+  if (result && result !== old.result) {
+    const { at, seconds, early, taskName, ...fields } = result;
+    const date = localDay(at),
       day = readDay(store, date);
-    const id = `focus:${old.end}`;
+    const id = `focus:${at}`;
     if (!day.entries.some((e) => e.id === id)) {
-      const minutes = old.minutes[0];
       day.entries.push({
+        ...fields,
         id,
         kind: "focus",
-        at: old.end,
-        minutes,
-        rounds: 1,
-        label: `完成专注 · ${minutes} 分钟`,
+        at,
+        seconds,
+        early,
+        rounds: early ? 0 : 1,
+        label: `${taskName || "自由专注"} · ${duration(seconds / 60)}${early ? " · 提前结束" : ""}`,
       });
       save(store, date, day);
       changed = true;

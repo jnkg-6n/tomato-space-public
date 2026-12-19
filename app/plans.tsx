@@ -9,12 +9,14 @@ import {
   Target,
 } from "lucide-react";
 import { useState } from "react";
+import { duration } from "./footprint-state";
 import { PlanEditor } from "./plan-editor";
-import { useStudy } from "./study";
+import { useInvestments, useStudy } from "./study";
 import { changeTask, newId, type Plan, schedule } from "./study-state";
 
 export function Plans() {
   const { s, update } = useStudy();
+  const spent = useInvestments();
   const [draft, setDraft] = useState<Plan | null>(null);
   const [selected, select] = useState("");
   if (draft)
@@ -119,6 +121,9 @@ export function Plans() {
               <progress aria-label="计划进度" value={ratio} max={1} />
               {Math.round(ratio * 100)}%
             </div>
+            {spent.plans.has(plan.id) && (
+              <p>累计专注 {duration((spent.plans.get(plan.id) ?? 0) / 60)}</p>
+            )}
             {total > 0 ? (
               <details open={selected ? selected === plan.id : i === 0}>
                 <summary>
@@ -135,7 +140,12 @@ export function Plans() {
                         onClick={() => update(changeTask(s, { ...t, done: !t.done }))}
                       >
                         {t.done ? <Check /> : <Circle />}
-                        <span>{t.name}</span>
+                        <span>
+                          {t.name}
+                          {spent.tasks.has(t.id) && (
+                            <small> · {duration((spent.tasks.get(t.id) ?? 0) / 60)}</small>
+                          )}
+                        </span>
                       </button>
                       {today ? (
                         <button

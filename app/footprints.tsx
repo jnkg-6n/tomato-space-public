@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { storage } from "./cloud";
 import {
   blank,
+  duration,
   type History,
   localDay,
   overall,
@@ -25,9 +26,7 @@ import { useStudy } from "./study";
 import "./footprints.css";
 
 const icons = { book: BookOpen, task: Check, focus: Timer, light: Lightbulb };
-function duration(n: number) {
-  return n < 60 ? `${n} 分钟` : `${Math.floor(n / 60)} 小时${n % 60 ? ` ${n % 60} 分钟` : ""}`;
-}
+
 function load() {
   try {
     return readHistory(storage());
@@ -232,13 +231,15 @@ export function Footprints() {
                   aria-pressed={key === date}
                 >
                   <b style={{ height: minutes ? `${Math.max(4, (minutes / peak) * 75)}%` : "3px" }}>
-                    {period === 7 && minutes > 0 && <span>{minutes}</span>}
+                    {period === 7 && minutes > 0 && (
+                      <span>{minutes < 1 ? "<1" : Math.floor(minutes)}</span>
+                    )}
                   </b>
                   <small>{period === 7 || i % 7 === 0 ? key.slice(5).replace("-", "/") : ""}</small>
                 </button>
               ))}
             </div>
-            <small>单位为分钟，仅统计完成的专注轮次</small>
+            <small>单位为分钟，含提前结束时保存的专注时间</small>
           </section>
         </div>
         <section className="fpDetail" ref={detail}>
@@ -270,6 +271,9 @@ export function Footprints() {
           </div>
           <p>
             专注 {duration(stats.minutes)}　·　完成 {stats.tasks} 项任务
+            <br />
+            {stats.rounds} 轮完整专注 · 提前结束 {day.entries.filter((e) => e.early).length} 次 ·
+            关联 {new Set(day.entries.map((e) => e.taskId).filter(Boolean)).size} 项任务
           </p>
           <div className="fpTabs">
             <button type="button" aria-pressed={!review} onClick={() => write(false)}>
@@ -293,7 +297,16 @@ export function Footprints() {
                     <li key={e.id}>
                       <Icon />
                       <time>{e.at ? new Date(e.at).toTimeString().slice(0, 5) : "汇总"}</time>
-                      <span>{e.label}</span>
+                      <span>
+                        {e.label}
+                        {e.started !== undefined && (
+                          <small className="fpRange">
+                            {localDay(e.started) !== date && `${localDay(e.started)} `}
+                            {new Date(e.started).toTimeString().slice(0, 8)} –{" "}
+                            {new Date(e.at).toTimeString().slice(0, 8)}
+                          </small>
+                        )}
+                      </span>
                     </li>
                   );
                 })}
@@ -316,7 +329,7 @@ export function Footprints() {
         </section>
       </div>
       <p className="fpNote">
-        足迹保存在当前浏览器。完成专注、完成任务或阅读都计入学习天数，签到单独记录。
+        足迹保存在当前浏览器。保存专注时间、完成任务或阅读都计入学习天数，签到单独记录。
       </p>
     </div>
   );

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  duration,
   importSnapshot,
+  investments,
   overall,
   readDay,
   readHistory,
@@ -11,7 +13,16 @@ import {
   shift,
   summary,
 } from "./footprint-state.ts";
-import { changeTask, defaults, reconcile } from "./study-state.ts";
+import {
+  changeTask,
+  defaults,
+  finishFocus,
+  reconcile,
+  resetTimer,
+  restoreStudy,
+  startTask,
+  toggleTimer,
+} from "./study-state.ts";
 
 function memory() {
   const data = new Map();
@@ -86,4 +97,61 @@ test("损坏的日期不影响其他日期，也不会被复盘覆盖", () => {
   assert.throws(() => saveReview(db, date, ["", "", ""]));
   assert.equal(db.getItem("tomato-footprints:2026-12-31"), "{");
   assert.equal(readHistory(db).history["2027-01-01"].review[0], "好");
+});
+
+test("关联计划后暂停刷新、改名移除、切换任务按实际秒数结算一次", () => {
+  const db = memory(),
+    [a, b] = defaults.tasks;
+  const initial = { ...defaults, date, plans: [{ id: "p", name: "计划", goal: "", steps: [a] }] };
+  const running = startTask(initial, a, end);
+  const paused = restoreStudy(JSON.stringify(toggleTimer(running, end + 15700)));
+  const resumed = startTask(paused, a, end + 45700);
+  const modified = { ...resumed, tasks: [b], plans: [] };
+  const next = startTask(modified, b, end + 70000);
+  for (let i = 0; i < 2; i++) recordChanges(db, modified, next, end + 70000);
+  const finished = finishFocus(next, end + 90500);
+  recordChanges(db, next, finished, end + 90500);
+  const day = readDay(db, date);
+  assert.deepEqual(
+    day.entries.map((e) => e.seconds),
+    [40, 20],
+  );
+  assert.ok(day.entries[0].label.includes(a.name));
+  assert.equal(day.entries[0].started, end);
+  assert.equal(finished.rounds, 0);
+  assert.equal(finished.total, 1);
+  assert.equal(summary(day).minutes, 1);
+  const spent = investments(readHistory(db).history);
+  assert.equal(spent.plans.get("p"), 40);
+  assert.equal(spent.tasks.get(b.id), 20);
+  assert.equal(duration(20 / 60), "20 秒");
+});
+test("跨日完整专注按结束日归属，换日后恢复不重复结算", () => {
+  const db = memory(),
+    a = defaults.tasks[0];
+  const s = startTask({ ...defaults, date }, a, end);
+  const old = restoreStudy(JSON.stringify(s));
+  const next = finishFocus(old, s.end + 5000);
+  recordChanges(db, old, next, s.end + 5000);
+  assert.equal(next.rounds, 1);
+  assert.equal(next.mode, 1);
+  assert.equal(next.tasks[0].done, false);
+  assert.equal(readDay(db, date).entries.length, 0);
+  assert.equal(readDay(db, shift(date, 1)).entries[0].taskId, a.id);
+  assert.equal(investments(readHistory(db).history).tasks.get(a.id), 1500);
+});
+test("放弃不留足迹，自由专注暂停后提前结束不触发长休", () => {
+  const start = end - 3600000,
+    db = memory(),
+    s = toggleTimer({ ...defaults, date, rounds: 3 }, start);
+  const paused = toggleTimer(s, start + 2700);
+  recordChanges(db, paused, resetTimer(paused), start + 6000);
+  assert.equal(db.length, 0);
+  const next = finishFocus(paused, start + 90000);
+  recordChanges(db, paused, next, start + 90000);
+  assert.equal(next.remainder, 2);
+  assert.equal(next.mode, 0);
+  assert.equal(next.rounds, 3);
+  assert.equal(readDay(db, date).entries[0].taskId, undefined);
+  assert.equal(reconcile(toggleTimer(next, start + 90000), start + 1590000).mode, 2);
 });

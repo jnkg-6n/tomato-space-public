@@ -141,8 +141,12 @@ export default function PersonalPage({ profile, save, error, navigate, manage, a
       <div className="profileNumbers">
         {[
           [
-            stats.minutes >= 60 ? Math.floor(stats.minutes / 60) : stats.minutes,
-            stats.minutes >= 60 ? "小时" : "分钟",
+            stats.minutes >= 60
+              ? Math.floor(stats.minutes / 60)
+              : stats.minutes >= 1
+                ? Math.floor(stats.minutes)
+                : Math.round(stats.minutes * 60),
+            stats.minutes >= 60 ? "小时" : stats.minutes > 0 && stats.minutes < 1 ? "秒" : "分钟",
             "累计专注",
           ],
           [stats.days, "天", "学习天数"],
@@ -153,8 +157,8 @@ export default function PersonalPage({ profile, save, error, navigate, manage, a
             <span>{label}</span>
             <strong>{n}</strong>
             {unit}
-            {label === "累计专注" && stats.minutes >= 60 && stats.minutes % 60 > 0 && (
-              <span> {stats.minutes % 60} 分</span>
+            {label === "累计专注" && stats.minutes >= 60 && Math.floor(stats.minutes) % 60 > 0 && (
+              <span> {Math.floor(stats.minutes) % 60} 分</span>
             )}
           </div>
         ))}

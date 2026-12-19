@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ambience } from "./audio";
 import { bootstrap, currentKey, exitAccount, flush, storage } from "./cloud";
-import { importSnapshot, recordChanges } from "./footprint-state";
+import { importSnapshot, investments, readHistory, recordChanges } from "./footprint-state";
 import { dateKey, monthView } from "./island/calendar";
 import { defaults, reconcile, restoreStudy } from "./study-state";
 import { countVisit } from "./visits";
@@ -16,7 +16,7 @@ function loadStudy() {
   return raw === null ? defaults : restoreStudy(raw);
 }
 function persistStudy(state: typeof defaults) {
-  storage().setItem(key, JSON.stringify(state));
+  storage().setItem(key, JSON.stringify({ ...state, result: undefined }));
 }
 function useStudyState() {
   const [s, set] = useState(defaults),
@@ -58,7 +58,13 @@ function useStudyState() {
     if (!loaded) return;
     const old = previous.current;
     previous.current = s;
-    if (old && (old.end !== s.end || old.tasks !== s.tasks || old.plans !== s.plans)) {
+    if (
+      old &&
+      (old.result !== s.result ||
+        old.end !== s.end ||
+        old.tasks !== s.tasks ||
+        old.plans !== s.plans)
+    ) {
       try {
         if (recordChanges(storage(), old, s, Date.now())) {
           warnHistory("");
@@ -110,7 +116,7 @@ function useStudyState() {
     if (on && !s.level) update({ level: 45 });
   }
   const time = [Math.floor(left / 60), left % 60].map((v) => String(v).padStart(2, "0")).join(":");
-  const active = !!end || left !== minutes[mode] * 60;
+  const active = !!s.session || !!end || left !== minutes[mode] * 60;
 
   return {
     warning: warning || historyWarning || audioError,
@@ -214,4 +220,22 @@ export function useAttendance() {
     };
   }, []);
   return info;
+}
+
+export function useInvestments(enabled = true) {
+  const [value, setValue] = useState(() => investments({}));
+  useEffect(() => {
+    if (!enabled) return;
+    function refresh() {
+      try {
+        setValue(investments(readHistory(storage()).history));
+      } catch {
+        setValue(investments({}));
+      }
+    }
+    refresh();
+    window.addEventListener("footprints-change", refresh);
+    return () => window.removeEventListener("footprints-change", refresh);
+  }, [enabled]);
+  return value;
 }

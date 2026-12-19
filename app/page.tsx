@@ -16,11 +16,22 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { duration } from "./footprint-state";
 import { SpaceHeader } from "./space-header";
-import { modes, sounds, useStudy } from "./study";
-import { changeTask, newId, sceneFor } from "./study-state";
+import { modes, sounds, useInvestments, useStudy } from "./study";
+import {
+  changeTask,
+  finishFocus,
+  inFocus,
+  newId,
+  resetTimer,
+  sceneFor,
+  startTask,
+  toggleTimer,
+} from "./study-state";
 export default function Home() {
   const { s, update, playing, toggle } = useStudy();
+  const [afterFinish, setAfterFinish] = useState(0);
   const scene = sceneFor(s.scene);
   const [panel, open] = useState(""),
     [full, fullscreen] = useState(false);
@@ -28,6 +39,7 @@ export default function Home() {
     list = useRef<HTMLDivElement>(null),
     [editId, setEditId] = useState("");
   const { tasks, mode, minutes } = s;
+  const spent = useInvestments(panel === "编辑任务");
   const edit = tasks.findIndex((t) => t.id === editId);
   const linked = s.plans.find((p) => p.steps.some((t) => t.id === editId));
   const done = tasks.filter((t) => t.done).length;
@@ -37,9 +49,13 @@ export default function Home() {
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
   useEffect(() => {
+    if (panel === "结束专注" && mode !== 0) {
+      open("");
+      return;
+    }
     if (panel) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [panel]);
+  }, [panel, mode]);
 
   return (
     <main data-scene={scene.id}>
@@ -49,7 +65,13 @@ export default function Home() {
         <small>{scene.subtitle}</small>
       </section>
       <div className="workspace">
-        <FocusTimer settings={() => open("计时设置")} />
+        <FocusTimer
+          finish={(i) => {
+            setAfterFinish(i);
+            open("结束专注");
+          }}
+          settings={() => open("计时设置")}
+        />
         <section className="tasks">
           <div className="heading">
             今日任务
@@ -101,6 +123,29 @@ export default function Home() {
                 >
                   {t.name}
                 </button>
+                {!t.done && (
+                  <button
+                    type="button"
+                    className="taskPlay"
+                    data-current={s.session?.taskId === t.id}
+                    disabled={!!s.end && s.session?.taskId === t.id}
+                    aria-label={
+                      (s.session?.taskId === t.id
+                        ? s.end
+                          ? "正在专注"
+                          : "继续专注"
+                        : "开始专注") +
+                      "：" +
+                      t.name
+                    }
+                    title={
+                      inFocus(s) && s.session?.taskId !== t.id ? "保存本轮并切换任务" : "专注此任务"
+                    }
+                    onClick={() => update(startTask(s, t, Date.now()))}
+                  >
+                    <Play fill="currentColor" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -138,6 +183,39 @@ export default function Home() {
               <X />
             </button>
           </h2>
+          {panel === "结束专注" && (
+            <>
+              <p>
+                {s.session?.taskName || "自由专注"} · 已专注{" "}
+                {s.left === minutes[0] * 60 ? "不足 1 秒" : duration(minutes[0] - s.left / 60)}
+              </p>
+              <footer>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (inFocus(s)) update(resetTimer(s, afterFinish));
+                    open("");
+                  }}
+                >
+                  放弃并重置
+                </button>
+                <button
+                  type="button"
+                  className="save"
+                  disabled={s.left >= minutes[0] * 60}
+                  onClick={() => {
+                    if (inFocus(s)) {
+                      const next = finishFocus(s, Date.now());
+                      update(afterFinish ? resetTimer(next, afterFinish) : next);
+                    }
+                    open("");
+                  }}
+                >
+                  {afterFinish ? `保存并转到${modes[afterFinish]}` : "保存并结束"}
+                </button>
+              </footer>
+            </>
+          )}
           {panel === "编辑任务" && (
             <form
               onSubmit={(e) => {
@@ -156,6 +234,7 @@ export default function Home() {
                 placeholder="想完成什么？"
                 defaultValue={tasks[edit]?.name}
               />
+              <p>累计专注 {duration((spent.tasks.get(editId) ?? 0) / 60)}</p>
               {linked && <p>名称和完成状态与「{linked.name}」同步。</p>}
               <footer>
                 {edit >= 0 && (
@@ -184,11 +263,12 @@ export default function Home() {
                 const m = modes.map((name) => Number(data.get(name)));
                 update({
                   minutes: m,
-                  ...(minutes[mode] !== m[mode] ? { left: m[mode] * 60, end: 0 } : {}),
+                  ...(minutes[mode] !== m[mode] ? { left: m[mode] * 60, end: 0, offset: 0 } : {}),
                 });
                 open("");
               }}
             >
+              {inFocus(s) && <p>结束本轮后可修改专注时长。</p>}
               {modes.map((name, i) => (
                 <label key={name}>
                   {name}
@@ -198,6 +278,7 @@ export default function Home() {
                     name={name}
                     min="1"
                     max="90"
+                    readOnly={i === 0 && inFocus(s)}
                     defaultValue={minutes[i]}
                   />
                   分钟
@@ -250,11 +331,18 @@ export default function Home() {
   );
 }
 
-function FocusTimer({ settings }: { settings: () => void }) {
+function FocusTimer({
+  settings,
+  finish,
+}: {
+  finish: (mode: number) => void;
+  settings: () => void;
+}) {
   const { s, update, time, active } = useStudy();
   const { mode, left, end, minutes } = s;
   function reset(i = mode) {
-    update({ mode: i, left: minutes[i] * 60, end: 0 });
+    if (inFocus(s)) finish(i);
+    else update(resetTimer(s, i));
   }
 
   return (
@@ -305,27 +393,27 @@ function FocusTimer({ settings }: { settings: () => void }) {
             />
           </g>
         </svg>
+        {s.session?.taskName && (
+          <span className="focusName" title={s.session.taskName}>
+            {s.session.taskName}
+          </span>
+        )}
         <div className="digits" role="timer">
           {time}
         </div>
       </div>
       <div className="actions">
-        <button
-          type="button"
-          className="start"
-          onClick={() =>
-            update(
-              end
-                ? { end: 0, left: Math.max(1, Math.ceil((end - Date.now()) / 1000)) }
-                : { end: Date.now() + left * 1000 },
-            )
-          }
-        >
+        <button type="button" className="start" onClick={() => update(toggleTimer(s, Date.now()))}>
           <i>{end ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</i>
           {end ? "暂停" : active ? "继续" : "开始"}
           {modes[mode]}
         </button>
-        <button type="button" aria-label="重置计时" onClick={() => reset()}>
+        <button
+          type="button"
+          aria-label={inFocus(s) ? "结束专注或重置" : "重置计时"}
+          title={inFocus(s) ? "提前结束或重置" : "重置计时"}
+          onClick={() => reset()}
+        >
           <RotateCcw />
         </button>
         <button type="button" aria-label="计时设置" onClick={settings}>

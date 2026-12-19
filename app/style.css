@@ -1285,3 +1285,33 @@ nav:has(.sceneOptions) {
     background-position: 64% center;
   }
 }
+
+.row .taskPlay {
+  flex: none;
+  margin-left: auto;
+  width: 2rem;
+  height: 2.3rem;
+  color: #ffd1bb;
+}
+.taskPlay svg {
+  width: 0.9rem;
+  vertical-align: middle;
+}
+.taskPlay:disabled {
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:not(:hover, :focus-within) .taskPlay[data-current="false"] {
+    opacity: 0;
+  }
+}
+.focusName {
+  position: absolute;
+  top: 66%;
+  max-width: 62%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(0.72rem, 1.8svh, 0.9rem);
+  color: #ffe0d2;
+}

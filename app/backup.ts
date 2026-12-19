@@ -4,7 +4,7 @@ import { storage } from "./cloud";
 import { parseDay } from "./footprint-state";
 import { seasons } from "./island/seasons";
 import { parseProfile, profileKey } from "./profile-state";
-import { defaults, restoreStudy } from "./study-state";
+import { defaults, restoreStudy, toggleTimer } from "./study-state";
 
 function readRecords() {
   const records: Archive["records"] = {};
@@ -23,7 +23,10 @@ function validateRecords(records: Archive["records"]) {
   const parsed = JSON.parse(raw);
   const study = restoreStudy(raw);
   if (
-    !Object.keys(defaults).every((key) => Object.hasOwn(parsed, key)) ||
+    !Object.keys(defaults).every(
+      (key) =>
+        ["session", "remainder", "offset", "result"].includes(key) || Object.hasOwn(parsed, key),
+    ) ||
     !validDate(study.date) ||
     study.level > 100 ||
     study.end !== 0 ||
@@ -67,9 +70,7 @@ export async function exportBackup() {
   const created = Date.now();
   const study = restoreStudy(records[snapshot]);
   if (study.end) {
-    study.left = Math.max(1, Math.ceil((study.end - created) / 1000));
-    study.end = 0;
-    records[snapshot] = JSON.stringify(study);
+    records[snapshot] = JSON.stringify(toggleTimer(study, Math.min(created, study.end - 1)));
   }
   validateRecords(records);
   const tx = db.transaction(["books", "files"]);

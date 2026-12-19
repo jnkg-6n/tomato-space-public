@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { pack, snapshot, unpack } from "./backup-format.ts";
 import { initialProfile, journey, parseProfile, profileKey } from "./profile-state.ts";
-import { defaults } from "./study-state.ts";
+import { defaults, restoreStudy, startTask, toggleTimer } from "./study-state.ts";
 
 const mark = { id: "m", page: 0, offset: 0.3, start: 0, quote: "段落", note: "摘录", color: "sky" };
 function fixture() {
@@ -141,4 +141,16 @@ test("拒绝越界键、无效日期、重复书籍、错配原文与异常批�
     change(data);
     await assert.rejects(pack(data));
   }
+});
+
+test("旧快照可用，任务专注备份以暂停状态恢复并保留实际投入", async () => {
+  const data = fixture();
+  const study = restoreStudy('{"minutes":[10,5,15],"left":600}');
+  const started = startTask(study, study.tasks[0], data.created - 12500);
+  data.records[snapshot] = JSON.stringify(toggleTimer(started, data.created));
+  const restored = restoreStudy((await unpack(await pack(data))).records[snapshot]);
+  assert.equal(restored.end, 0);
+  assert.equal(restored.session.taskId, study.tasks[0].id);
+  assert.equal(toggleTimer(restored, data.created).end, data.created + 587500);
+  assert.throws(() => restoreStudy('{"session":{"taskId":"x","taskName":42}}'));
 });

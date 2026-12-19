@@ -94,7 +94,29 @@ test("邀请码并发核销、权限、同步冲突、恢复码轮换和费用�
   assert.ok((await member("invite")).error);
   assert.ok((await member("read", { id: owner.id })).error);
   assert.ok((await member("write", { version: 0, patch: { other: "x" }, remove: [] })).error);
-  const patch = { "dengyu-season": "冬季" };
+  const patch = {
+    "dengyu-season": "冬季",
+    "tomato-space-v1": JSON.stringify({
+      session: { taskId: "a", taskName: "复习", started: 123 },
+      left: 1400,
+      end: 0,
+    }),
+    "tomato-footprints:2026-12-17": JSON.stringify({
+      entries: [
+        {
+          kind: "focus",
+          id: "focus:123",
+          at: 123,
+          label: "复习",
+          taskId: "a",
+          seconds: 42,
+          early: true,
+          rounds: 0,
+        },
+      ],
+      review: ["", "", ""],
+    }),
+  };
   assert.equal((await member("write", { version: 0, patch, remove: [] })).version, 1);
   assert.ok((await member("write", { version: 0, patch, remove: [] })).conflict);
   assert.deepEqual((await member("read")).records, patch);
