@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { useAnnotations } from "./annotations";
 import { type Book, type Content, library, pdfDocument } from "./books";
+import { storage } from "./cloud";
 import { recordBook } from "./footprint-state";
 import { position } from "./reading-state";
 
@@ -114,7 +115,7 @@ export function Reader({
   useEffect(() => {
     if (!ready) return;
     try {
-      recordBook(localStorage, { id: book.id, title: book.title, progress }, Date.now());
+      recordBook(storage(), { id: book.id, title: book.title, progress }, Date.now());
       warnHistory(false);
     } catch {
       warnHistory(true);

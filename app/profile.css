@@ -1,0 +1,439 @@
+body:has(.myProfile) {
+  overflow: hidden;
+}
+main:has(.myProfile) > :not(dialog) {
+  display: none;
+}
+dialog.spacePanel:has(.myProfile) {
+  background: linear-gradient(110deg, #04142188, #11293d38 74%, #06132255);
+  backdrop-filter: none;
+}
+dialog.spacePanel:has(.myProfile)::backdrop {
+  background: transparent;
+}
+.spacePanel > article:has(.myProfile) {
+  padding: 0;
+}
+.myProfile {
+  width: min(92%, 1060px);
+  margin: auto;
+  padding: clamp(26px, 6vh, 78px) 0 60px;
+  color: #fafbff;
+  overflow-wrap: anywhere;
+  --warm: #ffd1af;
+  --faint: #cedde9;
+  --rule: #ffffff24;
+  --glass: #0c2236a8;
+}
+.profileHero,
+.profileSince,
+.profileNumbers,
+.profileTabs,
+.journalTop,
+.journeyLine,
+.badges > div,
+.profileSide button > span,
+.portraitEdit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profileHero {
+  gap: clamp(18px, 3vw, 36px);
+  text-shadow: 0 2px 10px #0007;
+  padding: 0 2%;
+}
+.profileIdentity {
+  flex: 1;
+  min-width: 0;
+}
+.profileIdentity h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  margin: 5px 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.profileSince,
+.profileGoal {
+  color: var(--warm);
+  font-size: 13px;
+  gap: 6px;
+}
+.profileGoal {
+  margin-top: 6px;
+}
+.myProfile .profileSince svg,
+.myProfile .profilePill svg,
+.journeyLine button svg {
+  width: 15px;
+  height: 15px;
+}
+.heroPhoto {
+  position: relative;
+  width: clamp(92px, 10vw, 128px);
+  aspect-ratio: 1;
+  border: 3px solid #fffdf5;
+  border-radius: 50%;
+  box-shadow: 0 6px 22px #03132144;
+  flex: none;
+}
+.myProfile .heroPhoto > svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #243c52;
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  width: 31px;
+  height: 31px;
+  padding: 6px;
+}
+.profilePill {
+  padding: 6px 16px;
+  border: 1px solid #fff4;
+  border-radius: 30px;
+  background: #18324a80;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.profileNumbers,
+.profileJournal,
+.profileSide button {
+  border: 1px solid var(--rule);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border-radius: 21px;
+}
+.profileNumbers {
+  margin: clamp(22px, 4.8vh, 50px) 0 22px;
+  gap: 0;
+  padding: 21px 0;
+  background: #12294089;
+}
+.profileNumbers > div {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: var(--faint);
+}
+.profileNumbers > div + div {
+  border-left: 1px solid var(--rule);
+}
+.profileNumbers > div > span:first-child {
+  display: block;
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+.profileNumbers strong {
+  font:
+    500 clamp(23px, 2.1vw, 32px) / 1.2 Roboto,
+    sans-serif;
+  color: white;
+  margin-right: 5px;
+}
+.profileColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  gap: 22px;
+  align-items: start;
+}
+.profileJournal {
+  padding: 6px clamp(16px, 2.2vw, 30px) 24px;
+  min-height: 350px;
+}
+.profileTabs,
+.journalTop,
+.profileSide button > span {
+  justify-content: space-between;
+}
+.profileTabs {
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 18px;
+}
+.profileTabs button {
+  height: 52px;
+  font-size: 14px;
+  color: var(--faint);
+  border-bottom: 2px solid transparent;
+}
+.profileTabs button[aria-pressed="true"] {
+  color: var(--warm);
+  border-color: var(--warm);
+}
+.journalTop {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+.journalTop button {
+  color: var(--warm);
+  font-weight: 400;
+  background: #fff1;
+}
+.profileEmpty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 28px 0;
+  line-height: 1.9;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 14px;
+}
+.myProfile .profileEmpty svg {
+  color: var(--warm);
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+}
+.profileEmpty strong {
+  color: white;
+  font-size: 16px;
+}
+.journeyLine {
+  position: relative;
+  align-items: flex-start;
+  padding-bottom: 24px;
+  gap: 12px;
+}
+.journeyLine > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff12;
+  color: var(--warm);
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.journeyLine > div {
+  flex: 1;
+  white-space: pre-wrap;
+}
+.journeyLine:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: 0;
+  border-left: 1px solid var(--rule);
+}
+.journeyLine time {
+  display: block;
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
+}
+.journeyLine button {
+  width: 30px;
+  color: var(--faint);
+}
+.journeyLine button[aria-pressed="true"] {
+  color: var(--warm);
+}
+.profileSide {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.profileSide button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  padding: 20px;
+}
+.profileSide button > span:first-child {
+  font-weight: 600;
+  font-size: 16px;
+}
+.profileSide button > span:not(:first-child) {
+  font-size: 13px;
+  color: var(--faint);
+}
+.profileSide .profileIsland {
+  background:
+    linear-gradient(#091522b8, transparent 42%, #061524c9),
+    url(/previews/island.jpg) center / cover;
+  min-height: 185px;
+  justify-content: space-between;
+}
+.profileReading strong {
+  margin-top: 12px;
+  font-weight: 400;
+}
+.myProfile progress {
+  accent-color: #ffcba6;
+  width: 100%;
+  height: 6px;
+}
+.badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 12px;
+  padding: 12px 0;
+}
+.badges > div {
+  font-size: 12px;
+  color: var(--faint);
+}
+.badges strong {
+  font-size: 15px;
+}
+.badges [data-earned="true"] {
+  color: var(--warm);
+}
+.myProfile .badges svg {
+  width: 36px;
+  height: 36px;
+}
+.myProfile details {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.myProfile summary {
+  cursor: pointer;
+}
+.profileDialog {
+  width: min(92vw, 412px);
+  max-height: 90dvh;
+  padding: 24px;
+  overflow: auto;
+  background: #152a40f7;
+}
+.profileDialog::backdrop {
+  background: #07142680;
+}
+.profileDialog label {
+  display: block;
+  font-size: 13px;
+  color: #e3ecf6;
+}
+.profileDialog input {
+  display: block;
+  margin-top: 5px;
+  color: white;
+}
+.profileDialog input[hidden] {
+  display: none;
+}
+.profileDialog footer span,
+.profileDialog p {
+  font-size: 12px;
+  color: #d6e2ef;
+}
+.profileDialog textarea {
+  color: white;
+  resize: vertical;
+  min-height: 150px;
+}
+.portraitGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.portraitGrid button {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.portraitGrid button:is(:hover, [aria-pressed="true"]) {
+  outline: 2px solid #ffbd89;
+  outline-offset: 3px;
+}
+.portraitEdit .portrait {
+  width: 64px;
+  height: 64px;
+  margin-right: 8px;
+}
+.uploadPhoto {
+  margin-top: 24px;
+  width: 100%;
+}
+.portraitCrop {
+  display: block;
+  width: min(100%, 248px);
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+}
+@media (max-width: 760px) {
+  .profileColumns {
+    grid-template-columns: 100%;
+    gap: 16px;
+  }
+  .profileSide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .profileHero {
+    gap: 14px;
+    position: relative;
+    padding: 0;
+  }
+  .heroPhoto {
+    width: 76px;
+  }
+  .profileHero .profilePill {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 3px 9px;
+    min-height: 28px;
+    font-size: 12px;
+  }
+  .profileIdentity {
+    font-size: 13px;
+  }
+  .profileIdentity h2 {
+    margin-top: 12px;
+    font-size: 24px;
+  }
+  .profileSince {
+    font-size: 11px;
+    min-height: 24px;
+  }
+  .profileNumbers {
+    padding: 14px 0;
+    margin: 22px 0 16px;
+  }
+  .profileNumbers > div {
+    font-size: 11px;
+  }
+  .profileNumbers strong {
+    font-size: 20px;
+  }
+  .profileTabs {
+    gap: 4px;
+  }
+  .profileTabs button {
+    font-size: 12px;
+    height: 44px;
+  }
+  .profileSide button {
+    padding: 14px;
+  }
+  .profileSide .profileIsland {
+    min-height: 164px;
+  }
+  .profileJournal {
+    min-height: 0;
+  }
+  .badges {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 360px) {
+  .profileSide {
+    grid-template-columns: 1fr;
+  }
+  .profileHero .profilePill svg {
+    display: none;
+  }
+  .profileTabs button {
+    font-size: 11px;
+  }
+}

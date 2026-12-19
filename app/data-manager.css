@@ -1,0 +1,63 @@
+.dataManager {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dataManager p {
+  font-size: 13px;
+  margin: 12px 0;
+}
+.dataManager p:empty {
+  display: none;
+}
+.backupInfo,
+.dataManager table {
+  background: #ffffff0a;
+  border: 1px solid #ffffff17;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.backupInfo div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 3px 0;
+}
+.dataManager table {
+  width: 100%;
+  text-align: right;
+  font-size: 13px;
+}
+.dataManager tr > :first-child {
+  text-align: left;
+}
+.dataManager tr > :last-child,
+.backupInfo span {
+  color: #ffcfac;
+}
+.dataManager > button,
+.dataManager footer button {
+  width: 100%;
+  border-radius: 22px;
+  min-height: 40px;
+  background: #ffffff10;
+}
+.dataManager .backupPrimary {
+  background: #ffceb5;
+  color: #31241f;
+  margin-bottom: 8px;
+}
+.dataManager .backupWarning,
+.dataManager [role="status"] {
+  opacity: 1;
+  color: #ffd2b2;
+}
+.dataManager footer .backupReplace {
+  background: #ffc3af;
+  color: #372623;
+}
+.dataManager button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}

@@ -1,4 +1,5 @@
 import { type DBSchema, openDB } from "idb";
+import { scopeKey } from "./cloud";
 import { decodeText, type Mark } from "./reading-state";
 import { newId } from "./study-state";
 
@@ -20,7 +21,7 @@ interface Library extends DBSchema {
   files: { key: string; value: Content };
 }
 function connect() {
-  return openDB<Library>("tomato-reading", 1, {
+  return openDB<Library>(scopeKey("tomato-reading"), 1, {
     upgrade(db) {
       db.createObjectStore("books", { keyPath: "id" });
       db.createObjectStore("files");

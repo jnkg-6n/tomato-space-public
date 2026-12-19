@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ambience } from "./audio";
+import { bootstrap, currentKey, exitAccount, flush, storage } from "./cloud";
 import { importSnapshot, recordChanges } from "./footprint-state";
 import { dateKey, monthView } from "./island/calendar";
 import { defaults, reconcile, restoreStudy } from "./study-state";
@@ -10,11 +11,11 @@ export { modes, sounds } from "./study-state";
 const key = "tomato-space-v1";
 
 function loadStudy() {
-  const raw = localStorage.getItem(key);
+  const raw = storage().getItem(key);
   return raw === null ? defaults : restoreStudy(raw);
 }
 function persistStudy(state: typeof defaults) {
-  localStorage.setItem(key, JSON.stringify(state));
+  storage().setItem(key, JSON.stringify(state));
 }
 function useStudyState() {
   const [s, set] = useState(defaults),
@@ -28,11 +29,21 @@ function useStudyState() {
   const [historyWarning, warnHistory] = useState("");
   const previous = useRef<typeof defaults | null>(null);
   useEffect(() => {
+    // Other tabs can keep writing stale snapshots after a restore.
+    if (!navigator.locks) return;
+    let release: () => void;
+    const closed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    void navigator.locks.request("tomato-space-tab", { mode: "shared" }, () => closed);
+    return () => release();
+  }, []);
+  useEffect(() => {
     try {
       const saved = loadStudy();
       previous.current = saved;
       try {
-        importSnapshot(localStorage, saved);
+        importSnapshot(storage(), saved);
       } catch {
         warnHistory("无法导入旧记录，原有足迹已保留。");
       }
@@ -48,7 +59,7 @@ function useStudyState() {
     previous.current = s;
     if (old && (old.end !== s.end || old.tasks !== s.tasks || old.plans !== s.plans)) {
       try {
-        if (recordChanges(localStorage, old, s, Date.now())) {
+        if (recordChanges(storage(), old, s, Date.now())) {
           warnHistory("");
           window.dispatchEvent(new Event("footprints-change"));
         }
@@ -111,7 +122,45 @@ function useStudyState() {
   };
 }
 const StudyContext = createContext<ReturnType<typeof useStudyState> | null>(null);
+let startup: Promise<void> | undefined;
 export function StudyProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [error, warn] = useState("");
+  useEffect(() => {
+    startup ??= bootstrap();
+    startup.then(() => setReady(true)).catch((e) => warn(e.message));
+    const refresh = (e: StorageEvent) => {
+      if (e.key === currentKey) location.reload();
+    };
+    const sync = () => {
+      if (document.hidden) void flush();
+    };
+    const retry = () => void flush();
+    window.addEventListener("online", retry);
+    window.addEventListener("storage", refresh);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("storage", refresh);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  if (error)
+    return (
+      <div className="storageWarning" role="alert">
+        {error}{" "}
+        <button type="button" onClick={() => location.reload()}>
+          重试
+        </button>{" "}
+        ·{" "}
+        <button type="button" onClick={exitAccount}>
+          返回游客模式
+        </button>
+      </div>
+    );
+  return ready ? <LoadedStudy>{children}</LoadedStudy> : null;
+}
+function LoadedStudy({ children }: { children: React.ReactNode }) {
   const value = useStudyState();
   return (
     <StudyContext.Provider value={value}>
@@ -135,7 +184,7 @@ export function useAttendance() {
     function sync() {
       try {
         const now = new Date();
-        const { count, days } = monthView(localStorage, dateKey(now).slice(0, 7));
+        const { count, days } = monthView(storage(), dateKey(now).slice(0, 7));
         set({ count, total: days.length, signed: days[now.getDate() - 1] });
       } catch {
         set(null);

@@ -15,15 +15,31 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { account, scopeKey, storage, syncWarning } from "./cloud";
 import { Footprints } from "./footprints";
+import { dateKey } from "./island/calendar";
 import { type Season, seasons } from "./island/seasons";
 import { Plans } from "./plans";
+import { Portrait } from "./portrait";
+import { initialProfile, type Profile, parseProfile, profileKey } from "./profile-state";
 import { useAttendance, useStudy } from "./study";
 import { sceneFor, scenes, switchScene } from "./study-state";
 
 const Reading = dynamic(() => import("./reading"), {
   ssr: false,
   loading: () => <p>正在打开书架…</p>,
+});
+const DataManager = dynamic(() => import("./data-manager"), {
+  ssr: false,
+  loading: () => <p>正在打开数据管理…</p>,
+});
+const Accounts = dynamic(() => import("./accounts"), {
+  ssr: false,
+  loading: () => <p>正在打开账号…</p>,
+});
+const PersonalPage = dynamic(() => import("./profile"), {
+  ssr: false,
+  loading: () => <p>正在打开我的主页…</p>,
 });
 const seasonIcons = { 春季: Flower2, 夏季: Sun, 秋季: Leaf, 冬季: Snowflake };
 export function SpaceHeader({
@@ -46,6 +62,51 @@ export function SpaceHeader({
     [utility, showUtility] = useState(""),
     [menu, setMenu] = useState<"closed" | "nav" | "scenes">("closed");
   const expanded = menu !== "closed";
+  const [busy, setBusy] = useState(false);
+  const [profile, setProfile] = useState(initialProfile);
+  const [profileError, setProfileError] = useState("");
+  const [cloudWarning, setCloudWarning] = useState(syncWarning);
+  useEffect(() => {
+    const refresh = () => setCloudWarning(syncWarning);
+    window.addEventListener("tomato-account", refresh);
+    return () => {
+      window.removeEventListener("tomato-account", refresh);
+    };
+  }, []);
+  useEffect(() => {
+    function sync() {
+      try {
+        const raw = storage().getItem(profileKey);
+        const next = raw === null ? { ...initialProfile, since: dateKey() } : parseProfile(raw);
+        if (raw === null) storage().setItem(profileKey, JSON.stringify(next));
+        setProfile(next);
+        setProfileError("");
+      } catch {
+        setProfileError("个人资料读取失败，原记录已保留。");
+      }
+    }
+    sync();
+    const refresh = (e: StorageEvent) => {
+      if (e.key === scopeKey(profileKey)) sync();
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
+  function saveProfile(next: Profile) {
+    if (profileError) throw Error(profileError);
+    const raw = JSON.stringify(next);
+    parseProfile(raw);
+    storage().setItem(profileKey, raw);
+    setProfile(next);
+  }
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("tomato-restored")) {
+        sessionStorage.removeItem("tomato-restored");
+        showUtility("恢复完成");
+      }
+    } catch {}
+  }, []);
   const choosing = menu === "scenes";
   const sceneButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -192,7 +253,7 @@ export function SpaceHeader({
               </span>
             )}
           </span>
-          {["小岛", "计划", "阅读", "足迹"].map((name) => {
+          {["小岛", "计划", "阅读", "足迹", "主页"].map((name) => {
             const label = current === name ? "首页" : name;
             const pending = label === "小岛" && attendance?.signed === false;
             return (
@@ -231,9 +292,12 @@ export function SpaceHeader({
         <button
           type="button"
           aria-label="个人主页"
-          className="avatar"
+          title={cloudWarning || "个人主页"}
+          className={cloudWarning ? "avatar dot" : "avatar"}
           onClick={() => showUtility("主页")}
-        />
+        >
+          <Portrait avatar={profile.avatar} />
+        </button>
       </aside>
     </header>
   );
@@ -252,6 +316,16 @@ export function SpaceHeader({
       >
         {panel && bar}
         <article key={panel}>
+          {panel === "主页" && (
+            <PersonalPage
+              profile={profile}
+              error={profileError}
+              save={saveProfile}
+              navigate={navigate}
+              manage={() => showUtility("数据管理")}
+              accounts={() => showUtility("账号与同步")}
+            />
+          )}
           {panel === "足迹" && <Footprints />}
           {panel === "计划" && <Plans />}
           {panel === "阅读" && <Reading />}
@@ -259,24 +333,54 @@ export function SpaceHeader({
       </dialog>
       <dialog
         ref={popup}
-        onCancel={() => showUtility("")}
+        onCancel={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (busy || popup.current?.querySelector(".cloudRecovery")) e.preventDefault();
+          else showUtility("");
+        }}
         onPointerDown={(e) => {
-          if (e.target === popup.current) showUtility("");
+          if (
+            !busy &&
+            e.target === popup.current &&
+            !popup.current?.querySelector(".cloudRecovery")
+          )
+            showUtility("");
         }}
       >
         <article>
           <h2>
             {utility}
-            <button type="button" aria-label="关闭" onClick={() => showUtility("")}>
+            <button type="button" disabled={busy} aria-label="关闭" onClick={() => showUtility("")}>
               <X />
             </button>
           </h2>
+          {utility === "账号与同步" && (
+            <Accounts
+              busy={busy}
+              setBusy={setBusy}
+              blocked={!!s.end || (!!panel && panel !== "主页")}
+              manage={() => showUtility("数据管理")}
+            />
+          )}
+          {utility === "数据管理" && (
+            <DataManager panel={!!panel && panel !== "主页"} busy={busy} setBusy={setBusy} />
+          )}
+          {utility === "恢复完成" && <p>已从备份恢复学习记录、灯屿和书架。</p>}
           {utility === "通知" &&
             s.notes
               .map((note, i) => ({ id: `${note}-${s.notes.length - i}`, note }))
               .map(({ id, note }) => <p key={id}>{note}</p>)}
           {utility === "主页" && (
             <>
+              <button
+                type="button"
+                className="choice profileShortcut"
+                onClick={() => navigate("主页")}
+              >
+                <Portrait avatar={profile.avatar} />
+                <strong>{profile.name}</strong>
+                <span>我的主页 ›</span>
+              </button>
               <p>
                 今日专注　{s.total} 分钟 · {s.rounds} 轮
               </p>
@@ -287,7 +391,14 @@ export function SpaceHeader({
                 灯屿签到　{attendance && `${attendance.count} / ${attendance.total} 天`}
                 <span>{attendance?.signed ? "今日已签到" : "去点灯"} ›</span>
               </button>
-              <p>记录保存在当前浏览器</p>
+              <button type="button" className="choice" onClick={() => showUtility("数据管理")}>
+                数据管理<span>备份与恢复 ›</span>
+              </button>
+              <button type="button" className="choice" onClick={() => showUtility("账号与同步")}>
+                账号与同步<span>{account ? `@${account.name}` : "登录 / 注册"} ›</span>
+              </button>
+              {cloudWarning && <p role="alert">有未同步的记录。{cloudWarning}</p>}
+              <p>{account ? "书架仅保存在当前设备" : "游客模式 · 记录保存在当前浏览器"}</p>
             </>
           )}
         </article>

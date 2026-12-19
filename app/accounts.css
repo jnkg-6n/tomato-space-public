@@ -1,0 +1,81 @@
+.cloudPanel {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.cloudPanel label {
+  display: block;
+  font-size: 13px;
+  color: #dee9f5;
+}
+.cloudPanel input {
+  display: block;
+  color: white;
+  margin-top: 4px;
+}
+.cloudPanel input::placeholder {
+  color: #c3cdd8;
+}
+.cloudPanel .save {
+  width: 100%;
+  background: #ffd1b7;
+  color: #34231c;
+  margin-top: 10px;
+}
+.cloudPanel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cloudPanel code {
+  display: block;
+  user-select: all;
+  background: #ffffff12;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+.cloudPanel p {
+  font-size: 13px;
+}
+.cloudPanel [role="alert"],
+.costMeter strong {
+  color: #ffc197;
+  opacity: 1;
+}
+.cloudActions,
+.costMeter div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.cloudActions button {
+  padding: 4px 12px;
+  border-radius: 24px;
+}
+.cloudActions button[aria-pressed="true"] {
+  background: #ffffff20;
+  color: #ffd2af;
+}
+.cloudActions a {
+  color: #ffcfac;
+  font-size: 13px;
+}
+.costMeter {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.costMeter progress {
+  width: 100%;
+  display: block;
+  height: 8px;
+  accent-color: #a6e2d4;
+}
+.costMeter[data-warning="true"] progress {
+  accent-color: #ffac83;
+}
+.cloudPanel:has(.cloudRecovery) {
+  user-select: text;
+}
+article:has(> .cloudPanel .cloudRecovery) > h2 button {
+  display: none;
+}

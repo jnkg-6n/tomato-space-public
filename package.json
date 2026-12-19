@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -27,7 +28,7 @@
     "format": "biome check --write .",
     "lint": "biome check . --error-on-warnings",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test app/footprint-state.test.mjs app/reading-state.test.mjs app/study-state.test.mjs app/island/calendar.test.mjs",
+    "test": "node --test tests/cloud.test.mjs app/backup-format.test.mjs app/footprint-state.test.mjs app/reading-state.test.mjs app/study-state.test.mjs app/island/calendar.test.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
     "verify": "npm run check && npm run build"
   },

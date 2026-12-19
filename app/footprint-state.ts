@@ -58,6 +58,9 @@ const prefix = "tomato-footprints:";
 export function readDay(store: Storage, date: string): Day {
   const raw = store.getItem(prefix + date);
   if (raw === null) return blank();
+  return parseDay(raw);
+}
+export function parseDay(raw: string): Day {
   const data = JSON.parse(raw);
   if (
     !Array.isArray(data?.entries) ||

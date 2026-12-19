@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { storage } from "../cloud";
 import { SpaceHeader } from "../space-header";
 import { modes, useStudy } from "../study";
 import { dateKey, monthView, sign, visitIsland } from "./calendar";
@@ -46,7 +47,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
   useEffect(() => {
     let initial = seasonFor(clock().getMonth() + 1);
     try {
-      const saved = !demo && localStorage.getItem("dengyu-season");
+      const saved = !demo && storage().getItem("dengyu-season");
       initial = seasons.find((name) => name === saved) ?? initial;
     } catch {}
     selectSeason(initial);
@@ -54,7 +55,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
   function choose(next: Season) {
     selectSeason(next);
     try {
-      localStorage.setItem("dengyu-season", next);
+      storage().setItem("dengyu-season", next);
     } catch {
       warn("季节偏好仅在本次访问有效");
     }
@@ -88,7 +89,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
   useEffect(() => {
     if (!today) return;
     try {
-      setVisits(visitIsland(memory ?? localStorage, today));
+      setVisits(visitIsland(memory ?? storage(), today));
     } catch {
       setVisits(null);
     }
@@ -98,7 +99,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
       const key = dateKey(clock());
       date(key);
       try {
-        const data = monthView(memory ?? localStorage, target || key.slice(0, 7));
+        const data = monthView(memory ?? storage(), target || key.slice(0, 7));
         selected.current = data.month;
         show(data);
         api.current?.lights(data.days);
@@ -158,7 +159,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
         refresh();
         return;
       }
-      const result = sign(memory ?? localStorage, clock());
+      const result = sign(memory ?? storage(), clock());
       if (result.added && !demo) window.dispatchEvent(new Event("dengyu-checkin"));
       refresh("", result.celebrate);
       if (result.added && !result.celebrate) api.current?.action(`signed${day}`);

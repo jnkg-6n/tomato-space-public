@@ -10,6 +10,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { storage } from "./cloud";
 import {
   blank,
   type History,
@@ -29,7 +30,7 @@ function duration(n: number) {
 }
 function load() {
   try {
-    return readHistory(localStorage);
+    return readHistory(storage());
   } catch {
     return { history: {} as History, damaged: true };
   }
@@ -74,7 +75,7 @@ function Review({
               next[index] = e.target.value;
               set(next);
               try {
-                saveReview(localStorage, date, next);
+                saveReview(storage(), date, next);
                 fail(false);
               } catch {
                 fail(true);

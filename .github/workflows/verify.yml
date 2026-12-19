@@ -1,4 +1,7 @@
 name: Verify
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on: [push, pull_request]
 permissions:
   contents: read
