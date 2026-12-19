@@ -22,11 +22,22 @@ function backend(env) {
   return async (path, body, method = "POST") => {
     const response = await fetch(env.SUPABASE_URL + path, {
       method,
-      headers: { "Content-Type": "application/json", apikey: env.SUPABASE_SECRET_KEY },
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "TomatoSpaceServer/1.0",
+        apikey: env.SUPABASE_SECRET_KEY.trim(),
+      },
       body: JSON.stringify(body),
       redirect: "error",
     });
-    if (!response.ok) throw Error("backend");
+    if (!response.ok) {
+      if (path.startsWith("/rest/")) {
+        const failure = await response.json().catch(() => null);
+        const code = /^(PGRST\d{3}|[0-9A-Z]{5})$/.test(failure?.code) ? failure.code : "RPC";
+        throw new Error(`${code}-${response.status}`);
+      }
+      throw Error("backend");
+    }
     return response.json();
   };
 }
@@ -161,9 +172,13 @@ export async function handle(request, call, usage) {
     const result = await rpc(op, args);
     if (result.error) return reply(result, result.conflict ? 409 : 403);
     return reply({ ...result, invite }, 200, op === "logout" ? "" : undefined);
-  } catch {
+  } catch (error) {
+    const reference = /^(RPC|PGRST\d{3}|[0-9A-Z]{5})-\d{3}$/.test(error?.message)
+      ? error.message
+      : undefined;
     return reply(
       {
+        reference,
         error:
           op === "login"
             ? "登录失败，请检查账号和密码，或稍后重试。"
