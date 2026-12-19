@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { boardwalk } from "./boardwalk";
 import { ferry } from "./ferry";
+import { keepsakes } from "./keepsakes";
 import { landscape } from "./landscape";
 import { market } from "./market";
 import { createModelKit } from "./models";
@@ -10,7 +11,11 @@ import type { Season, Weather } from "./seasons";
 import { weatherLayer } from "./weather";
 
 type Status = { night: boolean; sailing: boolean; message: string };
-export function createIsland(host: HTMLElement, report: (s: Status) => void) {
+export function createIsland(
+  host: HTMLElement,
+  report: (s: Status) => void,
+  open: (key: string) => void,
+) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(38, 1, 0.1, 220);
   const renderer = new T.WebGLRenderer({ antialias: true });
@@ -23,9 +28,14 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
   orbit.minPolarAngle = 0.27;
   orbit.target.set(0, 1, 0);
   const reset = () => {
-    const d = Math.max(32, 37 / cam.aspect);
+    // Widen the vertical view on phones so the camera stays inside the mountain rings.
+    const d = Math.min(37, Math.max(32, 37 / cam.aspect));
+    cam.fov = T.MathUtils.radToDeg(
+      2 * Math.atan(Math.tan(T.MathUtils.degToRad(19)) * Math.max(1, 1 / cam.aspect)),
+    );
+    cam.updateProjectionMatrix();
     cam.position.set(3, d * 0.267, d);
-    orbit.maxDistance = d * 1.6;
+    orbit.maxDistance = Math.min(39, d * 1.6);
     orbit.minDistance = 11;
     orbit.update();
   };
@@ -34,7 +44,6 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
-    cam.updateProjectionMatrix();
     reset();
   });
   resize.observe(host);
@@ -144,9 +153,11 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
   const { house, windows, guests, stalls } = market(scene, kit, random);
   const { lamps, targets, path, arc } = boardwalk(scene, kit);
   const { boat } = ferry(scene, kit);
+  const { desk, arrange, wreath } = keepsakes(scene, boat, kit);
   for (const [object, key] of [
     [boat, "boat"],
     [house, "house"],
+    [desk, "desk"],
     ...stalls.map((s) => [s, "stall"]),
   ] as [T.Group, string][]) {
     object.userData.key = key;
@@ -272,7 +283,8 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
     sun.color.set(season === "冬季" ? 0xd2eaff : 0xffc38c);
   }
   const before = { night: false, sailing: false, windows: true };
-  function party(on: boolean) {
+  function party(on: boolean, anniversary = false) {
+    wreath.visible = on && anniversary;
     if (on === festival) return;
     if (on) {
       Object.assign(before, { night, sailing, windows: windows.visible });
@@ -341,13 +353,15 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
       sailing = !sailing;
       sync(sailing ? "渡船沿岛岸航行" : "渡船返回码头");
     }
-    if (key === "house") {
+    if (key === "house" || key === "desk") open(key);
+    if (key === "windows") {
       windows.visible = !windows.visible;
       sync(windows.visible ? "书屋亮灯" : "书屋熄灯");
     }
     if (key.startsWith("signed")) sync(`签到成功 · 第 ${key.slice(6)} 盏灯已点亮`);
     if (key.startsWith("light")) {
       const i = Number(key.slice(5));
+      open(key);
       sync(`${i + 1} 日 · ${records[i] ? "已签到" : "尚未点亮"}`);
     }
   }
@@ -404,6 +418,7 @@ export function createIsland(host: HTMLElement, report: (s: Status) => void) {
     renderer.render(scene, cam);
   });
   return {
+    arrange,
     climate,
     action,
     lights,

@@ -14,7 +14,7 @@ import {
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { account, scopeKey, storage, syncWarning } from "./cloud";
 import { duration } from "./footprint-state";
 import { Footprints } from "./footprints";
@@ -46,7 +46,12 @@ const seasonIcons = { 春季: Flower2, 夏季: Sun, 秋季: Leaf, 冬季: Snowfl
 export function SpaceHeader({
   island,
 }: {
-  island?: { season: Season; choose: (season: Season) => void };
+  island?: {
+    season: Season;
+    choose: (season: Season) => void;
+    destination: Ref<(panel: string, date?: string) => void>;
+    render: (profile: Profile, save: (value: Profile) => void) => ReactNode;
+  };
 }) {
   const router = useRouter();
   const { s, update, playing, toggle } = useStudy();
@@ -59,6 +64,7 @@ export function SpaceHeader({
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, []);
+  const [footprintDate, setFootprintDate] = useState("");
   const [panel, open] = useState(""),
     [utility, showUtility] = useState(""),
     [menu, setMenu] = useState<"closed" | "nav" | "scenes">("closed");
@@ -121,9 +127,11 @@ export function SpaceHeader({
       window.confirm("有未保存的修改，确定放弃并切换页面吗？")
     );
   }
-  function navigate(label: string) {
+  useImperativeHandle(island?.destination, () => navigate);
+  function navigate(label: string, date = "") {
     setMenu("closed");
     if (!canLeave()) return;
+    setFootprintDate(date);
     showUtility("");
     if (label === "首页" || label === "小岛") {
       open("");
@@ -304,6 +312,7 @@ export function SpaceHeader({
   );
   return (
     <>
+      {island?.render(profile, saveProfile)}
       {!panel && bar}
       <dialog
         className={panel === "计划" ? "spacePanel planner" : "spacePanel"}
@@ -327,7 +336,7 @@ export function SpaceHeader({
               accounts={() => showUtility("账号与同步")}
             />
           )}
-          {panel === "足迹" && <Footprints />}
+          {panel === "足迹" && <Footprints initialDate={footprintDate} />}
           {panel === "计划" && <Plans />}
           {panel === "阅读" && <Reading />}
         </article>

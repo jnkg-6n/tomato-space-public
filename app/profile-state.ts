@@ -1,6 +1,13 @@
 import type { History } from "./footprint-state";
 
 export type Memory = { id: string; text: string; at: number; pinned: boolean };
+export type IslandPost = {
+  welcomed?: boolean;
+  classic?: boolean;
+  flowerSpot?: number;
+  statueSpot?: number;
+  letters?: { id: string; written: string; due: string; text: string; read: boolean }[];
+};
 export type Profile = {
   name: string;
   bio: string;
@@ -8,6 +15,7 @@ export type Profile = {
   avatar: string;
   since: string;
   memories: Memory[];
+  island?: IslandPost;
 };
 export const initialProfile: Profile = {
   name: "旅人",
@@ -72,6 +80,40 @@ export function parseProfile(raw: string): Profile {
     )
       throw Error("经历格式异常");
     ids.add(m.id);
+  }
+  const post = value.island;
+  if (post !== undefined) {
+    if (
+      !post ||
+      typeof post !== "object" ||
+      Array.isArray(post) ||
+      [post.welcomed, post.classic].some((v) => v !== undefined && typeof v !== "boolean") ||
+      [post.flowerSpot, post.statueSpot].some((v) => v !== undefined && ![0, 1, 2].includes(v)) ||
+      (post.letters !== undefined && !Array.isArray(post.letters))
+    )
+      throw Error("灯屿资料格式异常");
+    const letters = new Set<string>();
+    for (const letter of post.letters ?? []) {
+      if (
+        typeof letter?.id !== "string" ||
+        !letter.id ||
+        letters.has(letter.id) ||
+        typeof letter.text !== "string" ||
+        !letter.text.trim() ||
+        letter.text.length > 1000 ||
+        typeof letter.read !== "boolean" ||
+        letter.due <= letter.written ||
+        ![letter.due, letter.written].every(
+          (d) =>
+            typeof d === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+            Number.isFinite(Date.parse(d)) &&
+            new Date(d).toISOString().slice(0, 10) === d,
+        )
+      )
+        throw Error("灯屿信件格式异常");
+      letters.add(letter.id);
+    }
   }
   return value;
 }

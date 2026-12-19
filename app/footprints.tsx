@@ -92,15 +92,20 @@ function Review({
     </div>
   );
 }
-export function Footprints() {
+export function Footprints({ initialDate = "" }: { initialDate?: string }) {
   const { s, warning } = useStudy();
   const today = s.date || localDay(Date.now());
-  const [selected, select] = useState("");
+  const [selected, select] = useState(initialDate);
   const date = selected || today;
   const [{ history, damaged }, set] = useState(load);
   const [period, range] = useState(7);
   const [review, write] = useState(false);
   const detail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!initialDate) return;
+    const id = requestAnimationFrame(() => detail.current?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(id);
+  }, [initialDate]);
   function refresh() {
     set(load());
   }

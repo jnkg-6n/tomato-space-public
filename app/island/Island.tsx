@@ -16,9 +16,11 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { storage } from "../cloud";
+import type { Profile } from "../profile-state";
 import { SpaceHeader } from "../space-header";
 import { modes, useStudy } from "../study";
-import { dateKey, monthView, sign, visitIsland } from "./calendar";
+import { dateKey, lightCount, monthView, sign, visitIsland } from "./calendar";
+import { Journal } from "./journal";
 import type { createIsland } from "./scene";
 import { type Season, seasonFor, seasons, weatherFor } from "./seasons";
 import "./island.css";
@@ -37,6 +39,9 @@ function demoRecords() {
   return store;
 }
 export default function Island({ demo = false }: { demo?: boolean }) {
+  const destination = useRef<((panel: string, date?: string) => void) | null>(null);
+  const [count, setCount] = useState(0);
+  const [annual, setAnnual] = useState(false);
   const { active, time, s } = useStudy();
   const [visits, setVisits] = useState<ReturnType<typeof visitIsland> | null>(null);
   const [memory] = useState(() => (demo ? demoRecords() : null));
@@ -79,6 +84,14 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     [view, show] = useState<ReturnType<typeof monthView> | null>(null);
   const [party, celebrate] = useState(false),
     [error, warn] = useState("");
+  useEffect(() => {
+    if (demo && ready) api.current?.arrange(annual && party ? 365 : count, today, {});
+  }, [demo, ready, annual, party, count, today]);
+  function startAnnual() {
+    setAnnual(true);
+    api.current?.party(true, true);
+    celebrate(true);
+  }
   const calendar = useRef<HTMLDialogElement>(null);
   const current = today.slice(0, 7),
     day = Number(today.slice(-2));
@@ -99,11 +112,16 @@ export default function Island({ demo = false }: { demo?: boolean }) {
       const key = dateKey(clock());
       date(key);
       try {
-        const data = monthView(memory ?? storage(), target || key.slice(0, 7));
+        const store = memory ?? storage();
+        const total = lightCount(store, key);
+        setCount(total);
+
+        const data = monthView(store, target || key.slice(0, 7));
         selected.current = data.month;
         show(data);
         api.current?.lights(data.days);
         if (play && api.current) {
+          setAnnual(false);
           api.current.party(true);
           celebrate(true);
         }
@@ -121,7 +139,18 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     import("./scene")
       .then(({ createIsland }) => {
         if (disposed || !mount.current) return;
-        api.current = createIsland(mount.current, set);
+        api.current = createIsland(mount.current, set, (key) => {
+          if (memory) {
+            if (key === "house") api.current?.action("windows");
+            return;
+          }
+          if (key === "house") destination.current?.("阅读");
+          else if (key === "desk") destination.current?.("计划");
+          else if (key.startsWith("light")) {
+            const date = `${selected.current}-${String(Number(key.slice(5)) + 1).padStart(2, "0")}`;
+            if (date <= dateKey(clock())) destination.current?.("足迹", date);
+          }
+        });
         loaded(true);
         refresh(selected.current);
       })
@@ -152,7 +181,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
       api.current?.dispose();
       api.current = null;
     };
-  }, [clock, refresh]);
+  }, [clock, refresh, memory]);
   async function checkIn() {
     const save = () => {
       if (dateKey(clock()) !== today) {
@@ -176,7 +205,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     celebrate(false);
     refresh(dateKey(new Date(year, m - 1 + offset, 1)).slice(0, 7));
   }
-  const content = (
+  const content = (profile?: Profile, save?: (p: Profile) => void) => (
     <div className="island">
       <div className="world" ref={mount} />
       <div className="islandTop">
@@ -234,9 +263,9 @@ export default function Island({ demo = false }: { demo?: boolean }) {
         <div className="islandTitle">
           <h1>灯屿</h1>
           <span>
-            {demo ? "满勤演示 · " : ""}
+            {demo ? (annual && party ? "成长演示 · " : "满勤演示 · ") : ""}
             {month && month !== current && `${year} 年 ${m} 月 · `}
-            {party ? "满勤之夜" : `${season} · ${weather}`}
+            {party ? (annual ? "周年之夜" : "满勤之夜") : `${season} · ${weather}`}
           </span>
         </div>
         <div className="islandVisits">
@@ -244,9 +273,38 @@ export default function Island({ demo = false }: { demo?: boolean }) {
           <strong>{visits?.streak ?? "–"}</strong> 天
         </div>
       </div>
+      {demo && !party && (
+        <button
+          type="button"
+          className="postButton previewAnnual"
+          disabled={!ready}
+          onClick={startAnnual}
+        >
+          <Sparkles />
+          预览周年之夜
+        </button>
+      )}
+      {profile && save && (
+        <Journal
+          today={today}
+          count={count}
+          profile={profile}
+          save={save}
+          ready={ready}
+          scene={api}
+          party={party}
+          celebrate={startAnnual}
+          navigate={(name) => destination.current?.(name)}
+        />
+      )}
       <div className="islandBottom">
         <output aria-live="polite">
-          {error || (party ? "这个月，每一天都有你的灯火。" : state.message)}
+          {error ||
+            (party
+              ? annual
+                ? "365 天的灯火，汇成了湖上的星河。"
+                : "这个月，每一天都有你的灯火。"
+              : state.message)}
         </output>
         <div className="islandTools">
           <button type="button" onClick={() => calendar.current?.showModal()}>
@@ -269,6 +327,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
               className="sign"
               disabled={!ready}
               onClick={() => {
+                setAnnual(false);
                 api.current?.party(true);
                 celebrate(true);
               }}
@@ -338,8 +397,13 @@ export default function Island({ demo = false }: { demo?: boolean }) {
                 {view.days
                   .map((yes, i) => ({ yes, i }))
                   .map(({ yes, i }) => (
-                    <span
-                      role="img"
+                    <button
+                      type="button"
+                      disabled={demo || `${month}-${String(i + 1).padStart(2, "0")}` > today}
+                      onClick={() => {
+                        calendar.current?.close();
+                        destination.current?.("足迹", `${month}-${String(i + 1).padStart(2, "0")}`);
+                      }}
                       className={yes ? "lit" : ""}
                       aria-label={`${i + 1}日${yes ? "已签到" : "未签到"}`}
                       style={{
@@ -350,7 +414,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
                       key={i + 1}
                     >
                       {i + 1}
-                    </span>
+                    </button>
                   ))}
               </div>
               <p>
@@ -358,7 +422,7 @@ export default function Island({ demo = false }: { demo?: boolean }) {
                   ? "本月满勤，已解锁湖畔聚会。"
                   : "每天签到点亮一盏灯，全月满勤开启聚会。"}
               </p>
-              <p>{demo ? "演示记录仅在此页面有效。" : "按本机日期记录，仅保存在此浏览器。"}</p>
+              <p>{demo ? "演示记录仅在此页面有效。" : "选择日期查看当天的学习足迹。"}</p>
               <button
                 type="button"
                 className="sign"
@@ -376,11 +440,10 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     </div>
   );
   return demo ? (
-    content
+    content()
   ) : (
     <main className="islandPage" data-scene={s.scene}>
-      <SpaceHeader island={{ season, choose }} />
-      {content}
+      <SpaceHeader island={{ season, choose, destination, render: content }} />
     </main>
   );
 }

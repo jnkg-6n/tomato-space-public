@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dateKey, monthView, sign, visitIsland } from "./calendar.ts";
+import { dateKey, holiday, lightCount, monthView, rewards, sign, visitIsland } from "./calendar.ts";
 import { seasonFor, seasons, weatherFor } from "./seasons.ts";
 
 test("按本地月份选季节，冬季降雪，其余季节降雨", () => {
@@ -78,3 +78,26 @@ for (const [year, m, len] of [
       assert.equal(sign(store, new Date(year, m - 1, d)).celebrate, false);
   });
 }
+
+test("累计点灯跨月去重，来访、错误日期与未来日期不解锁摆件", () => {
+  const store = mock();
+  visitIsland(store, "2026-01-01");
+  store.setItem("dengyu:2026-02-30", "bad");
+  store.setItem("dengyu:2027-01-01", "future");
+  for (let i = 0; i < 365; i++) {
+    const now = new Date(2026, 0, i + 1, 12);
+    sign(store, now);
+    sign(store, now);
+    const count = lightCount(store, dateKey(now));
+    assert.equal(count, i + 1);
+    assert.deepEqual(rewards(count), {
+      flowers: i >= 6,
+      boat: i >= 29,
+      statue: i >= 99,
+      anniversary: i >= 364,
+    });
+  }
+  assert.equal(holiday("2026-12-25"), "冬夜星树");
+  assert.equal(holiday("2027-01-01"), "新年灯笼");
+  assert.equal(holiday("2026-04-01"), "");
+});

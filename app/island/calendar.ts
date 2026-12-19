@@ -45,3 +45,35 @@ export function sign(store: Pick<Storage, "getItem" | "setItem">, now = new Date
   const view = monthView(store, month);
   return { added, view, celebrate: added && view.full && now.getDate() === view.days.length };
 }
+
+export function lightCount(store: Pick<Storage, "key" | "length" | "getItem">, today: string) {
+  let count = 0;
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (!key?.startsWith("dengyu:")) continue;
+    const date = key.slice(7);
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      date <= today &&
+      Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().slice(0, 10) === date &&
+      store.getItem(key)
+    )
+      count++;
+  }
+  return count;
+}
+export function rewards(count: number) {
+  return {
+    flowers: count >= 7,
+    boat: count >= 30,
+    statue: count >= 100,
+    anniversary: count >= 365,
+  };
+}
+export function holiday(today: string) {
+  const day = today.slice(5);
+  if (day === "01-01" || day === "12-31") return "新年灯笼";
+  if (day === "12-24" || day === "12-25") return "冬夜星树";
+  return "";
+}

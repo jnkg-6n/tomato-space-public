@@ -270,7 +270,11 @@
   opacity: 0.62;
   margin: 0 0 6px;
 }
-.dates span {
+.island .dates button {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
   border-radius: 50%;
   aspect-ratio: 1;
   display: grid;
@@ -278,7 +282,7 @@
   font-size: 13px;
   background: #ffffff0a;
 }
-.dates .lit {
+.island .dates .lit {
   background: #ffd997;
   color: #492f25;
   box-shadow: 0 0 12px #ffb04444;
@@ -324,5 +328,190 @@
   .islandBottom {
     bottom: 12px;
     gap: 5px;
+  }
+}
+
+.island .postButton {
+  position: absolute;
+  left: 2.1%;
+  top: calc(3.45rem + 151px);
+  font-size: 13px;
+  min-height: 35px;
+  background: #1323389c;
+  border: 1px solid #ffffff32;
+  backdrop-filter: blur(12px);
+  border-radius: 22px;
+}
+.postButton[data-new="true"]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffce87;
+  box-shadow: 0 0 10px #ffac47;
+}
+.island .islandJournal {
+  width: min(424px, 94vw);
+  max-height: 88svh;
+  background: linear-gradient(150deg, #243b4afc, #132539fc);
+  color: #f6f2e9;
+  border: 1px solid #ffffff28;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.islandJournal article {
+  padding: 20px 24px 26px;
+}
+.island .islandJournal button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 20px;
+}
+.islandJournal h2 {
+  margin-bottom: 12px;
+  letter-spacing: 2px;
+}
+.islandJournal small {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #c1cfdb;
+  letter-spacing: 0;
+}
+.journalTabs,
+.spotChoices,
+.islandReward > div,
+.futureLetter > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.journalTabs {
+  border-bottom: 1px solid #ffffff22;
+  padding-bottom: 12px;
+  justify-content: space-between;
+}
+.journalTabs button[aria-pressed="true"],
+.spotChoices button[aria-pressed="true"] {
+  background: #ffda9921;
+  color: #ffda99;
+}
+.islandCount {
+  margin: 14px 0;
+}
+.islandCount b {
+  font:
+    30px Georgia,
+    serif;
+  color: #ffda99;
+}
+.islandCount small {
+  display: block;
+}
+.islandCount progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #ffd089;
+}
+.islandReward,
+.futureLetter {
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff1c;
+}
+.islandReward svg {
+  color: #ffda99;
+}
+.islandReward small,
+.futureLetter button {
+  margin-left: auto;
+}
+.island .spotChoices button {
+  font-size: 12px;
+  min-height: 30px;
+}
+.spotChoices,
+.islandReward > .sign {
+  margin: 8px 0 0 24px;
+}
+.islandWelcome {
+  background: #f8edd7;
+  color: #523c2b;
+  padding: 21px 22px;
+  margin: 18px 0;
+  border-radius: 12px;
+  font:
+    15px / 1.85 Georgia,
+    "SimSun",
+    serif;
+}
+.islandWelcome h3 {
+  margin: 6px 0 18px;
+}
+.islandWelcome p:last-child {
+  text-align: right;
+}
+.islandJournal form[hidden] {
+  display: none;
+}
+.islandJournal input {
+  color-scheme: dark;
+  width: 64%;
+}
+.islandJournal textarea {
+  margin-top: 16px;
+  resize: vertical;
+  line-height: 1.7;
+  color: inherit;
+}
+.islandJournal form p,
+.islandJournal section + p {
+  font-size: 13px;
+  color: #c1cfdb;
+  line-height: 1.75;
+}
+.futureLetter p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.island .dates button:hover:not(:disabled) {
+  outline: 1px solid #ffd997;
+}
+@media (max-width: 660px) {
+  .island .postButton {
+    left: 4%;
+    top: calc(3.45rem + 127px);
+  }
+  .islandJournal article {
+    padding: 16px;
+  }
+  .island .islandJournal button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
+@media (max-height: 480px) {
+  .island .postButton {
+    top: auto;
+    bottom: 15px;
+  }
+}
+
+.island .previewAnnual {
+  top: 224px;
+  left: 3vw;
+}
+@media (max-height: 480px) {
+  .island .previewAnnual {
+    top: auto;
+    bottom: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .island:not(.islandPage .island) .islandTop button {
+    padding: 0 8px;
+  }
+  .island .previewAnnual {
+    top: 212px;
   }
 }

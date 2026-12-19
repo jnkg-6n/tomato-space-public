@@ -154,3 +154,22 @@ test("旧快照可用，任务专注备份以暂停状态恢复并保留实际�
   assert.equal(toggleTimer(restored, data.created).end, data.created + 587500);
   assert.throws(() => restoreStudy('{"session":{"taskId":"x","taskName":42}}'));
 });
+
+test("灯屿信件与摆件随个人资料备份，拒绝无效投递日期", async () => {
+  const data = fixture();
+  const profile = JSON.parse(data.records[profileKey]);
+  profile.island = {
+    flowerSpot: 2,
+    classic: true,
+    letters: [
+      { id: "one", written: "2026-12-19", due: "2027-01-01", text: "给明年的我", read: false },
+    ],
+  };
+  data.records[profileKey] = JSON.stringify(profile);
+  const copy = await unpack(await pack(data));
+  assert.deepEqual(parseProfile(copy.records[profileKey]), profile);
+  for (const due of ["2026-12-19", "2026-12-01", "2027-02-29"]) {
+    profile.island.letters[0].due = due;
+    assert.throws(() => parseProfile(JSON.stringify(profile)));
+  }
+});
