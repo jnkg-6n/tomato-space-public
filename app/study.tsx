@@ -5,6 +5,7 @@ import { bootstrap, currentKey, exitAccount, flush, storage } from "./cloud";
 import { importSnapshot, recordChanges } from "./footprint-state";
 import { dateKey, monthView } from "./island/calendar";
 import { defaults, reconcile, restoreStudy } from "./study-state";
+import { countVisit } from "./visits";
 
 export { modes, sounds } from "./study-state";
 
@@ -124,6 +125,16 @@ function useStudyState() {
 const StudyContext = createContext<ReturnType<typeof useStudyState> | null>(null);
 let startup: Promise<void> | undefined;
 export function StudyProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_NEXT_LOCAL === "1") return;
+    void countVisit();
+    document.addEventListener("visibilitychange", countVisit);
+    window.addEventListener("online", countVisit);
+    return () => {
+      document.removeEventListener("visibilitychange", countVisit);
+      window.removeEventListener("online", countVisit);
+    };
+  }, []);
   const [ready, setReady] = useState(false);
   const [error, warn] = useState("");
   useEffect(() => {

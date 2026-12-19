@@ -13,6 +13,7 @@ import {
 import "./accounts.css";
 
 type Stats = {
+  days?: { day: string; visitors: number | null; fresh: number; registered: number }[] | null;
   accounts: number;
   seats: number;
   week: number;
@@ -76,6 +77,8 @@ export default function Accounts({
   const [issue, warn] = useState("");
   const [secret, show] = useState<{ code: string; id: string }>();
   const [stats, setStats] = useState<Stats>();
+  const [section, setSection] = useState("概览");
+  const [inviteSerial, setInviteSerial] = useState<number>();
   const [message, setMessage] = useState(status);
   const [invite, setInvite] = useState("");
   const [builds, setBuilds] = useState("");
@@ -97,8 +100,11 @@ export default function Accounts({
   }
   async function admin(op = "stats", fields = {}) {
     const info = await api<Stats>(op, fields);
-    setStats(info);
-    if (info.invite) setInvite(info.invite);
+    setStats((prev) => ({ ...info, days: op === "stats" ? info.days : prev?.days }));
+    if (info.invite) {
+      setInvite(info.invite);
+      setInviteSerial(info.pending[0]?.serial);
+    } else if (!info.pending.some((item) => item.serial === inviteSerial)) setInvite("");
   }
   async function auth(form: HTMLFormElement) {
     const values = Object.fromEntries(new FormData(form));
@@ -115,6 +121,9 @@ export default function Accounts({
   }
   return (
     <div className="cloudPanel">
+      {process.env.NEXT_PUBLIC_NEXT_LOCAL === "1" && (
+        <p>本地预览连接正式站。请使用线上账号，数据同步和管理操作会影响正式站。</p>
+      )}
       {secret ? (
         <>
           <strong>请保存一次性恢复码</strong>
@@ -139,7 +148,15 @@ export default function Accounts({
       ) : stats ? (
         <>
           <div className="cloudActions">
-            <button type="button" onClick={() => setStats(undefined)}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setStats(undefined);
+                setSection("概览");
+                setInvite("");
+              }}
+            >
               ‹ 账号
             </button>
             <strong>站点管理</strong>
@@ -147,100 +164,151 @@ export default function Accounts({
               刷新
             </button>
           </div>
-          <p>
-            近 7 天活跃 {stats.week} 人 · 近 30 天活跃 {stats.active} 人
-          </p>
-          <Meter label="已注册" value={stats.accounts} max={stats.seats} unit="人" />
-          <Meter label="数据库估算" value={Math.ceil(stats.database / 1e6)} max={400} unit="MB" />
-          <Meter label="本月同步下载" value={Math.ceil(stats.traffic / 1e6)} max={2000} unit="MB" />
-          <Meter label="今日业务请求" value={stats.calls} max={30000} />
-          <button
-            type="button"
-            className="choice"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                const result = await api<{ count: number; partial: boolean }>("deployments");
-                setBuilds(`${result.partial ? "至少 " : ""}${result.count} 次`);
-              })
-            }
-          >
-            本月项目部署记录<span>{builds || "查询 ›"}</span>
-          </button>
-          <p>用量按 UTC 估算，部署记录含预览。访客、构建额度和实际账单以平台为准。</p>
-          <div className="cloudActions">
-            <a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">
-              访客与部署 ↗
-            </a>
-            <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">
-              数据库与账单 ↗
-            </a>
+          <div className="cloudActions adminTabs">
+            {["概览", "邀请码", "用量与开关"].map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                aria-pressed={section === tab}
+                onClick={() => setSection(tab)}
+              >
+                {tab}
+              </button>
+            ))}
           </div>
-          {(["signup", "writes"] as const).map((field) => (
-            <button
-              type="button"
-              key={field}
-              className="choice"
-              disabled={busy}
-              onClick={() => {
-                if (confirm("确定修改全站开关？"))
-                  void run(() =>
-                    admin("settings", {
-                      signup: stats.signup,
-                      writes: stats.writes,
-                      [field]: !stats[field],
-                    }),
-                  );
-              }}
-            >
-              {field === "signup" ? "邀请注册" : "云端写入"}
-              <span>{stats[field] ? "已开启 · 暂停" : "已暂停 · 开启"}</span>
-            </button>
-          ))}
-          <p>
-            已核销 {stats.used} 个 · 待使用 {stats.pending.length} 个
-          </p>
-          <button
-            type="button"
-            className="save"
-            disabled={busy || !stats.signup}
-            onClick={() => run(() => admin("invite"))}
-          >
-            生成一次性邀请码
-          </button>
-          {invite && (
+          {section === "概览" ? (
+            <Overview stats={stats} />
+          ) : section === "用量与开关" ? (
             <>
-              <p>有效期 7 天，请立即复制保存。</p>
-              <code>{invite}</code>
+              <Meter label="已注册" value={stats.accounts} max={stats.seats} unit="人" />
+              <Meter
+                label="数据库估算"
+                value={Math.ceil(stats.database / 1e6)}
+                max={400}
+                unit="MB"
+              />
+              <Meter
+                label="本月同步下载"
+                value={Math.ceil(stats.traffic / 1e6)}
+                max={2000}
+                unit="MB"
+              />
+              <Meter label="今日业务请求" value={stats.calls} max={30000} />
               <button
                 type="button"
+                className="choice"
+                disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    await navigator.clipboard.writeText(invite);
-                    setInvite("");
+                    const result = await api<{ count: number; partial: boolean }>("deployments");
+                    setBuilds(`${result.partial ? "至少 " : ""}${result.count} 次`);
                   })
                 }
               >
-                复制并隐藏
+                本月项目部署记录<span>{builds || "查询 ›"}</span>
               </button>
+              <p>
+                用量按 UTC 估算，部署记录含预览。以上是站内保护上限，构建额度和实际账单以平台为准。
+              </p>
+              <div className="cloudActions">
+                <a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">
+                  部署与账单 ↗
+                </a>
+                <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">
+                  数据库与账单 ↗
+                </a>
+              </div>
+              {(["signup", "writes"] as const).map((field) => (
+                <button
+                  type="button"
+                  key={field}
+                  className="choice"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        field === "signup"
+                          ? stats.signup
+                            ? "暂停新账号注册？已有账号仍可登录。"
+                            : "重新允许受邀用户注册？"
+                          : stats.writes
+                            ? "暂停全站同步写入与访客统计？用户仍可读取已同步的数据。"
+                            : "恢复全站同步写入和访客统计？",
+                      )
+                    )
+                      void run(() =>
+                        admin("settings", {
+                          signup: stats.signup,
+                          writes: stats.writes,
+                          [field]: !stats[field],
+                        }),
+                      );
+                  }}
+                >
+                  {field === "signup" ? "邀请注册" : "云端写入"}
+                  <span>{stats[field] ? "已开启 · 暂停" : "已暂停 · 开启"}</span>
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              <p>
+                已核销 {stats.used} 个 · 待使用 {stats.pending.length} 个
+              </p>
+              <button
+                type="button"
+                className="save"
+                disabled={
+                  busy ||
+                  !stats.signup ||
+                  !!invite ||
+                  stats.pending.length >= stats.seats - stats.accounts ||
+                  stats.database >= 400000000
+                }
+                onClick={() => run(() => admin("invite"))}
+              >
+                {!stats.signup
+                  ? "邀请注册已暂停"
+                  : stats.database >= 400000000
+                    ? "数据库已达保护上限"
+                    : stats.pending.length >= stats.seats - stats.accounts
+                      ? "暂无可分配名额"
+                      : "生成一次性邀请码"}
+              </button>
+              {invite && (
+                <>
+                  <p>#{inviteSerial} · 有效期 7 天，离开管理页后无法再查看，请立即复制。</p>
+                  <code>{invite}</code>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      run(async () => {
+                        await navigator.clipboard.writeText(invite);
+                        setInvite("");
+                      })
+                    }
+                  >
+                    复制并隐藏
+                  </button>
+                </>
+              )}
+              {stats.pending.map((item) => (
+                <button
+                  type="button"
+                  key={item.serial}
+                  className="choice"
+                  disabled={busy}
+                  onClick={() =>
+                    confirm(`确认撤销 #${item.serial}？此操作无法撤回。`) &&
+                    run(() => admin("revoke", { serial: item.serial }))
+                  }
+                >
+                  #{item.serial} · {new Date(item.expires).toLocaleDateString()} 到期
+                  <span>撤销</span>
+                </button>
+              ))}
             </>
           )}
-          {stats.pending.map((item) => (
-            <button
-              type="button"
-              key={item.serial}
-              className="choice"
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await admin("revoke", { serial: item.serial });
-                  setInvite("");
-                })
-              }
-            >
-              #{item.serial} · {new Date(item.expires).toLocaleDateString()} 到期<span>撤销</span>
-            </button>
-          ))}
         </>
       ) : account ? (
         <>
@@ -285,7 +353,7 @@ export default function Accounts({
               disabled={busy}
               onClick={() => run(() => admin())}
             >
-              站点管理 <span>邀请码与用量 ›</span>
+              站点管理 <span>访客、邀请码与用量 ›</span>
             </button>
           )}
           <button
@@ -381,5 +449,112 @@ export default function Accounts({
       {blocked && <p>切换账号前请退出编辑面板并暂停计时。</p>}
       {issue && <p role="alert">{issue}</p>}
     </div>
+  );
+}
+
+function Overview({ stats }: { stats: Stats }) {
+  const [period, setPeriod] = useState(7);
+  const [selected, select] = useState("");
+  const days = stats.days?.slice(-period) ?? [];
+  const today = days.at(-1);
+  const chosen = days.find((d) => d.day === selected) ?? today;
+  const max = Math.max(1, ...days.map((d) => d.visitors ?? 0));
+  const fmt = (day: string) => day.slice(5).replace("-", "/");
+  return (
+    <>
+      <p>
+        @{account?.name} · 管理员 · {stats.signup ? "邀请注册中" : "注册已暂停"} ·{" "}
+        {stats.writes ? "可同步" : "写入已暂停"}
+      </p>
+      <div className="adminSummary">
+        <div>
+          今日访客<b>{today?.visitors ?? "—"}</b>
+        </div>
+        <div>
+          今日新增账号<b>{today?.registered ?? "—"}</b>
+        </div>
+        <div>
+          累计注册<b>{stats.accounts}</b>
+        </div>
+      </div>
+      <p>
+        近 7 天活跃 {stats.week} 个账号 · 近 30 天活跃 {stats.active} 个账号
+      </p>
+      <div className="cloudActions">
+        <strong>每日访客</strong>
+        {[7, 30].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={period === n}
+            onClick={() => {
+              setPeriod(n);
+              select("");
+            }}
+          >
+            {n} 天
+          </button>
+        ))}
+      </div>
+      {!chosen || !today ? (
+        <p>暂时无法读取访客报表，账号统计仍可用。</p>
+      ) : (
+        <>
+          <div className="visitBars">
+            {days.map((d) => (
+              <button
+                type="button"
+                key={d.day}
+                aria-pressed={chosen.day === d.day}
+                aria-label={`${d.day} · ${d.visitors === null ? "未统计" : `${d.visitors} 位访客`}`}
+                onClick={() => select(d.day)}
+              >
+                <span
+                  style={{
+                    height: d.visitors ? `${Math.max(6, (d.visitors / max) * 100)}%` : "3px",
+                    opacity: d.visitors === null ? 0.2 : 1,
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+          <div className="cloudActions visitAxis">
+            <span>{fmt(days[0].day)}</span>
+            <span>今天 · UTC</span>
+          </div>
+          <div className="visitDetail" aria-live="polite">
+            {fmt(chosen.day)} ·{" "}
+            {chosen.visitors === null ? (
+              "访客未统计"
+            ) : (
+              <>
+                访客 {chosen.visitors}
+                {chosen.visitors === 10000 ? "+" : ""} · 首访 {chosen.fresh}
+              </>
+            )}{" "}
+            · 新注册 {chosen.registered}
+          </div>
+          <details>
+            <summary>统计口径与隐私</summary>
+            <p>
+              按 UTC
+              日统计，点柱形查看当天。每个浏览器每天估算一次，含登录和游客。首次记录算首访，换设备或清理缓存可能重复。启用前显示“未统计”，暂停或网络异常期间可能少计。每日最多计
+              1 万次。
+            </p>
+            <p>仅保存每日汇总。活跃指近期使用云端账号服务，包含管理员。</p>
+          </details>
+        </>
+      )}
+      <p>
+        还有 {Math.max(0, stats.seats - stats.accounts - stats.pending.length)} 个可分配名额 ·
+        待使用邀请码 {stats.pending.length} 个
+      </p>
+      {Math.max(
+        stats.database / 400000000,
+        stats.traffic / 2000000000,
+        stats.calls / 30000,
+        stats.accounts / stats.seats,
+      ) >= 0.7 && <p role="alert">用量已达到保护上限的 70% 或以上，请查看「用量与开关」。</p>}
+    </>
   );
 }

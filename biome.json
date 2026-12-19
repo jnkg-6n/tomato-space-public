@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["app/**", "functions/**", "tests/**", "*.mjs", "*.json", "!!package-lock.json"]
+    "includes": [
+      "app/**",
+      "pages/**",
+      "functions/**",
+      "tests/**",
+      "*.mjs",
+      "*.json",
+      "!!package-lock.json"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "overrides": [

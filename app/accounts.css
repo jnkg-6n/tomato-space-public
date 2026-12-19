@@ -79,3 +79,81 @@
 article:has(> .cloudPanel .cloudRecovery) > h2 button {
   display: none;
 }
+.adminTabs {
+  background: #08132155;
+  border-radius: 24px;
+  padding: 4px;
+  margin: 12px 0;
+}
+.adminTabs button {
+  flex: 1 0 auto;
+  padding: 6px 4px;
+  font-size: 13px;
+}
+.adminSummary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: linear-gradient(120deg, #a6e2d41c, #c2dfff0d);
+  border: 1px solid #ffffff19;
+  border-radius: 16px;
+  padding: 14px 0;
+  text-align: center;
+  font-size: 12px;
+  color: #cfdfeb;
+}
+.adminSummary div + div {
+  border-left: 1px solid #ffffff1c;
+}
+.adminSummary b {
+  display: block;
+  color: white;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.adminSummary div:first-child b {
+  color: #a6e2d4;
+}
+.visitBars {
+  display: flex;
+  height: 96px;
+  margin-top: 16px;
+  background: repeating-linear-gradient(to top, #ffffff12 0 1px, transparent 1px 33.333%);
+}
+.visitBars button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+}
+.visitBars span {
+  width: 76%;
+  max-width: 24px;
+  border-radius: 5px 5px 0 0;
+  background: #92cec4;
+}
+.visitBars [aria-pressed="true"] span {
+  background: #ffd1b7;
+}
+.visitAxis {
+  font-size: 12px;
+  color: #b3c7d9;
+  margin-top: 4px;
+}
+.visitDetail {
+  font-size: 13px;
+  color: #ffd1b7;
+  margin: 10px 0;
+}
+.cloudPanel summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #c4d6e7;
+}
+dialog:has(.adminTabs) {
+  width: min(480px, 94vw);
+  max-height: 88dvh;
+  overflow-y: auto;
+}

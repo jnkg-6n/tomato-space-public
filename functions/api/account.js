@@ -87,6 +87,12 @@ export async function handle(request, call, usage) {
   const { op, name, password } = data;
   const rpc = (op, args) => call("/rest/v1/rpc/tomato_api", { op, args });
   try {
+    if (op === "visit") {
+      if (typeof data.first !== "boolean" || length > 80)
+        return reply({ error: "无效统计请求。" }, 400);
+      await call("/rest/v1/rpc/tomato_visits", { action: data.first ? "first" : "returning" });
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
     if (["signup", "login", "recover"].includes(op)) {
       if (
         typeof name !== "string" ||
@@ -177,6 +183,11 @@ export async function handle(request, call, usage) {
     }
     const result = await rpc(op, args);
     if (result.error) return reply(result, result.conflict ? 409 : 403);
+    if (op === "stats") {
+      result.days = await call("/rest/v1/rpc/tomato_visits", { action: "report" }).catch(
+        () => null,
+      );
+    }
     return reply({ ...result, invite }, 200, op === "logout" ? "" : undefined);
   } catch (error) {
     const reference = /^(RPC|PGRST\d{3}|[0-9A-Z]{5})-\d{3}$/.test(error?.message)
