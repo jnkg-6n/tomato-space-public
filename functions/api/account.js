@@ -20,7 +20,9 @@ function reply(data, status = 200, cookie) {
 }
 function backend(env) {
   return async (path, body, method = "POST") => {
-    const response = await fetch(env.SUPABASE_URL + path, {
+    const url = env.SUPABASE_URL.trim().replace(/\/+$/, "");
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) throw Error("SETUP-001");
+    const response = await fetch(url + path, {
       method,
       headers: {
         "Content-Type": "application/json",
@@ -29,6 +31,8 @@ function backend(env) {
       },
       body: JSON.stringify(body),
       redirect: "error",
+    }).catch(() => {
+      throw Error("FETCH-001");
     });
     if (!response.ok) {
       if (path.startsWith("/rest/")) {
@@ -38,7 +42,9 @@ function backend(env) {
       }
       throw Error("backend");
     }
-    return response.json();
+    return response.json().catch(() => {
+      throw Error("PARSE-001");
+    });
   };
 }
 // Count this project's deployment records, not the account's billable builds.
@@ -175,7 +181,7 @@ export async function handle(request, call, usage) {
   } catch (error) {
     const reference = /^(RPC|PGRST\d{3}|[0-9A-Z]{5})-\d{3}$/.test(error?.message)
       ? error.message
-      : undefined;
+      : "LOCAL-001";
     return reply(
       {
         reference,
