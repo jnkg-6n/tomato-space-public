@@ -17,6 +17,9 @@ export async function fixture() {
   await db.exec(
     await readFile(new URL("../supabase/migrations/003_visits.sql", import.meta.url), "utf8"),
   );
+  await db.exec(
+    await readFile(new URL("../supabase/migrations/004_ai.sql", import.meta.url), "utf8"),
+  );
   const owner = await db.exec(
     await readFile(new URL("../supabase/first-owner.sql", import.meta.url), "utf8"),
   );

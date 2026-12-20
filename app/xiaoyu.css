@@ -1,0 +1,446 @@
+button.xyTrigger {
+  --size: clamp(39px, 2.55rem, 58px);
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #52657abf, #162337e8);
+  backdrop-filter: blur(14px);
+  border: 1px solid #cedfff38;
+  box-shadow:
+    inset 0 1px 3px #dcefff26,
+    0 0 0 3px #0a152448,
+    0 4px 12px #030d1f42;
+  color: #e5f1ff;
+  pointer-events: auto;
+}
+button.xyTrigger svg {
+  width: calc(var(--size) * 0.64);
+  height: calc(var(--size) * 0.64);
+  filter: drop-shadow(0 0 4px #acd5ff90);
+}
+button.xyTrigger:after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  left: -2px;
+  bottom: 3px;
+  background: #fff;
+  box-shadow: 0 0 5px 1px #d6e7ff9c;
+}
+button.xyTrigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: #48617ecf;
+  box-shadow:
+    0 0 0 3px #13283c78,
+    0 0 16px #aad7ff50;
+}
+.title .xyTrigger {
+  margin-top: clamp(12px, 1rem, 22px);
+}
+header button.xyTrigger {
+  position: absolute;
+  left: 3.3rem;
+  --size: clamp(30px, 2.25rem, 48px);
+}
+.xyDemo {
+  position: fixed;
+  right: 3vw;
+  top: 82px;
+}
+main:has(.spacePanel[open]) > .title .xyTrigger {
+  visibility: hidden;
+}
+.studioBar button.xyTrigger {
+  --size: 30px;
+  margin-left: 12px;
+  margin-right: auto;
+}
+@media (max-width: 660px) {
+  .title .xyTrigger {
+    --size: 38px;
+  }
+  header button.xyTrigger {
+    left: 39px;
+    --size: 30px;
+  }
+  .studioBar button.xyTrigger {
+    margin-left: 5px;
+    --size: 26px;
+  }
+  .studioBar:has(.xyTrigger) > div button {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 370px) {
+  header:has(.xyTrigger) > .logo {
+    visibility: hidden;
+  }
+  header button.xyTrigger {
+    left: 0;
+  }
+  .studioBar:has(.xyTrigger) > div button {
+    padding: 0 3px;
+  }
+}
+.xyWindow,
+.xySide {
+  --soft: #b6c9dc;
+  --line: #bad5ec29;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font:
+    14px / 1.6 "Microsoft YaHei UI",
+    "PingFang SC",
+    sans-serif;
+  color: #f1f6ff;
+  text-shadow: none;
+  text-align: left;
+  background: linear-gradient(155deg, #203953f5, #102439f5 65%, #162a40f7);
+  color-scheme: dark;
+}
+.xyWindow {
+  position: fixed;
+  z-index: 50;
+  border: 1px solid #c5ddfa42;
+  box-shadow:
+    0 16px 66px #03101e60,
+    inset 0 1px #ffffff0d;
+  border-radius: 23px;
+  backdrop-filter: blur(26px);
+  outline: none;
+}
+.xyWindow:focus-visible {
+  outline: 1px solid #b1d5ff88;
+}
+.xySide {
+  height: 100%;
+  background: #102338c9;
+}
+:is(.xyWindow, .xySide) button {
+  color: inherit;
+  min-height: 0;
+  gap: 6px;
+}
+:is(.xyWindow, .xySide) button:hover {
+  background-color: #c5e0ff1c;
+}
+:is(.xyWindow, .xySide) svg {
+  width: 17px;
+  height: 17px;
+}
+.xyBar {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px 10px 17px;
+  gap: 2px;
+  flex: none;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.xyWindow .xyBar {
+  cursor: move;
+  touch-action: none;
+}
+.xyBar > svg {
+  color: #b7dcff;
+  margin-right: 6px;
+}
+.xyBar > span {
+  font-size: 11px;
+  font-weight: 400;
+  margin-left: 6px;
+  color: var(--soft);
+}
+.xyBar button,
+.xyHistory button,
+.xyOps button {
+  min-width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  font-weight: 400;
+}
+.xyBar button:first-of-type {
+  margin-left: auto;
+}
+.xyBar button[aria-pressed="true"] {
+  background: #accfff26;
+}
+.xyGrip {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 25px;
+  height: 25px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background:
+    linear-gradient(
+      135deg,
+      transparent 46%,
+      #d0eaff77 47% 50%,
+      transparent 51% 59%,
+      #d0eaff77 60% 63%,
+      transparent 64%
+    )
+    center / 14px 14px no-repeat;
+}
+.xyLog,
+.xyHistory {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.xyLog {
+  display: flex;
+  flex-direction: column;
+}
+.xyIntro {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  text-align: center;
+  padding-bottom: 8px;
+}
+.xyArt {
+  height: clamp(148px, 28vh, 216px);
+  position: relative;
+  mask-image: linear-gradient(transparent, #000 10% 78%, transparent);
+  margin-bottom: -18px;
+  pointer-events: none;
+}
+.xyArt img {
+  width: auto;
+  height: 105%;
+  object-fit: contain;
+  mask-image: radial-gradient(ellipse 50% 56% at 50% 45%, black 61%, transparent 100%);
+  position: relative;
+}
+.xyArt:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, #688db6b3, transparent 72%);
+}
+.xyIntro strong {
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+.xyIntro p {
+  margin: 4px 0 16px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.xyIntro button {
+  display: flex;
+  width: calc(100% - 44px);
+  margin: 7px auto;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  background: #a4c7ee0a;
+  border-radius: 13px;
+  text-align: left;
+  font-size: 14px;
+}
+.xyIntro button svg:first-child {
+  color: #b7dbfb;
+  margin-right: 4px;
+}
+.xyIntro button svg:last-child {
+  margin-left: auto;
+  opacity: 0.6;
+}
+.xyForm {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  margin: 10px 16px 0;
+  padding: 9px 10px 9px 13px;
+  border: 1px solid #bad5ec44;
+  border-radius: 17px;
+  background: #07162961;
+  gap: 8px;
+}
+.xyForm:focus-within {
+  border-color: #afd4fe99;
+}
+.xyForm textarea,
+.planStudio .xySide .xyForm textarea {
+  resize: none;
+  min-height: 44px;
+  max-height: 110px;
+  background: transparent;
+  color: #f5f9ff;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 0;
+  outline: 0;
+  border: 0;
+  field-sizing: content;
+  flex: 1;
+  min-width: 0;
+}
+.xyForm textarea::placeholder,
+.planStudio .xySide .xyForm textarea::placeholder {
+  color: #b2c7daaa;
+}
+.xyForm button,
+.xyForm button:hover {
+  background: #c4def8;
+  color: #112941;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.xyForm button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.xyNote {
+  color: #a5bbcf;
+  font-size: 11px;
+  text-align: center;
+  padding: 8px 10px 12px;
+}
+.xyTurn {
+  margin: 17px 16px 0;
+  overflow-wrap: anywhere;
+}
+.xyQuestion,
+.xyReply p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.xyQuestion {
+  background: #365677;
+  padding: 10px 14px;
+  margin-left: auto;
+  width: fit-content;
+  max-width: 85%;
+  border-radius: 16px 16px 4px 16px;
+}
+.xyReply {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.xyAvatar {
+  flex: none;
+  overflow: hidden;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.xyAvatar img {
+  width: 100%;
+  height: auto;
+  transform: scale(1.65);
+  transform-origin: 45% 30%;
+}
+.xyReply strong {
+  color: #bcdcff;
+  font-size: 13px;
+}
+.xyReply p {
+  margin-top: 5px;
+  line-height: 1.8;
+}
+.xyOps,
+.xyReply span {
+  display: flex;
+  font-size: 12px;
+  color: var(--soft);
+  gap: 8px;
+  margin-top: 4px;
+}
+.xyOps svg {
+  width: 14px;
+  height: 14px;
+}
+.xyHistory {
+  padding: 18px;
+}
+.xyHistory p {
+  color: var(--soft);
+  font-size: 12px;
+}
+.xyHistory > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+.xyHistory button:first-child {
+  display: block;
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+  height: 40px;
+  padding: 0 10px;
+}
+.xyHistory button[aria-pressed="true"] {
+  background: #bedaff1c;
+}
+@media (max-width: 660px) {
+  .xyForm textarea {
+    font-size: 16px;
+  }
+}
+@media (max-height: 460px) {
+  .xyNote {
+    padding: 3px;
+  }
+  .xyBar {
+    padding-block: 4px;
+  }
+  .xyForm {
+    margin-top: 4px;
+  }
+}
+
+.xyWindow[data-folded] .xyBar {
+  padding-block: 8px;
+  border: none;
+}
+.xyWindow[data-folded] .xyBar > span {
+  margin-right: auto;
+}
+.xyWindow[data-folded] .xyBar > button:first-of-type {
+  margin-left: 0;
+}
+@media (max-width: 660px) {
+  .planStudio[data-new] .studioBar:has(.xyTrigger) > div {
+    left: 51%;
+    gap: 1px;
+  }
+  .planStudio[data-new] .studioBar:has(.xyTrigger) > div button {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 345px) {
+  .planStudio[data-new] .studioBar:has(.xyTrigger) > div button {
+    padding: 0 2px;
+  }
+}
+@media (min-width: 661px) and (max-height: 500px) {
+  .title .xyTrigger {
+    margin-top: 6px;
+    --size: 34px;
+  }
+}

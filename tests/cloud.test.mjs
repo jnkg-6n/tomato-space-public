@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readAnswer } from "../app/xiaoyu-stream.mjs";
 import { deployments, onRequest } from "../functions/api/account.js";
+import { onRequest as ai } from "../functions/api/ai.js";
 import { fixture } from "./cloud-fixture.mjs";
 
 test("未配置云账号时默认关闭", async () => {
@@ -78,6 +80,28 @@ test("邀请码并发核销、权限、同步冲突、恢复码轮换和费用�
     member = [a, b][winner],
     name = ["alice", "bob1"][winner];
   assert.ok((await member("stats")).error);
+  const sessions = (await db.query("select token from tomato.sessions")).rows;
+  assert.equal(sessions.length, 2);
+  const reserve = async (token, ip) =>
+    (await db.query("select public.tomato_ai_reserve($1,$2) as result", [token, ip])).rows[0]
+      .result;
+  for (const token of [null, ...sessions.map((row) => row.token)]) {
+    const results = await Promise.all(
+      Array.from({ length: 11 }, () => reserve(token, "a".repeat(64))),
+    );
+    assert.deepEqual(
+      results.map((r) => r.remaining ?? r.error),
+      [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, "personal"],
+    );
+  }
+  assert.equal((await reserve("invalid", "a".repeat(64))).error, "session");
+  assert.equal(
+    (await db.query("select used from tomato.ai_usage where subject='site'")).rows[0].used,
+    30 * 56,
+  );
+  await db.exec("update tomato.ai_usage set used=7896 where subject='site'");
+  assert.equal((await reserve(null, "b".repeat(64))).remaining, 9);
+  assert.equal((await reserve(null, "b".repeat(64))).error, "site");
   const visitor = client();
   assert.ok((await visitor("stats")).error);
   assert.ok((await visitor("visit", { first: "report" })).error);
@@ -159,10 +183,11 @@ test("邀请码并发核销、权限、同步冲突、恢复码轮换和费用�
   await member("logout");
   assert.ok((await member("read")).error);
   const tables = await db.query("select rowsecurity from pg_tables where schemaname='tomato'");
-  assert.equal(tables.rows.length, 7);
+  assert.equal(tables.rows.length, 8);
   assert.ok(tables.rows.every((table) => table.rowsecurity));
   for (const role of ["anon", "authenticated"]) {
     await db.exec(`set role ${role}`);
+    await assert.rejects(db.query("select public.tomato_ai_reserve(null,null)"), { code: "42501" });
     await assert.rejects(db.query("select public.tomato_visits('report')"), { code: "42501" });
     await assert.rejects(db.query("select public.tomato_api('stats','{}')"), { code: "42501" });
     await assert.rejects(db.query("select * from tomato.members"), { code: "42501" });
@@ -274,4 +299,81 @@ test("本机账号入口限制同源、隔离端口会话并拒绝转发其他 C
     result,
   );
   assert.equal(sent[1].headers.Cookie, `__Host-tomato=${token}`);
+});
+
+test("小屿只在同源且成功预留额度后调用固定模型，支持跨字节流式中文", async () => {
+  const origin = "https://example.org";
+  const payload = {
+    mode: "计划",
+    question: "拆解任务",
+    history: [{ question: "上文", answer: "回答" }],
+    model: "other",
+    owner: true,
+  };
+  const request = (data = payload, source = origin) => {
+    const body = JSON.stringify(data);
+    return new Request(`${origin}/api/ai`, {
+      method: "POST",
+      body,
+      headers: {
+        origin: source,
+        "content-length": String(Buffer.byteLength(body)),
+        "content-type": "application/json",
+        "cf-connecting-ip": "192.0.2.1",
+      },
+    });
+  };
+  let calls = 0;
+  const env = {
+    SITE_ORIGIN: origin,
+    AI_ENABLED: "true",
+    CLOUD_ENABLED: "true",
+    SUPABASE_URL: "test",
+    SUPABASE_SECRET_KEY: "test",
+    AI: {
+      run: async (model, input) => {
+        calls++;
+        assert.equal(model, "@cf/zai-org/glm-4.7-flash");
+        assert.equal(input.max_completion_tokens, 768);
+        assert.deepEqual(
+          input.messages.map((m) => m.role),
+          ["system", "user", "assistant", "user"],
+        );
+        const bytes = new TextEncoder().encode(
+          'data: {"choices":[{"delta":{"reasoning_content":"hidden"}}]}\n\ndata: {"choices":[{"delta":{"content":"计划"}}]}\r\n\r\ndata: {"response":"完成"}\n\ndata: [DONE]',
+        );
+        return new ReadableStream({
+          start(controller) {
+            for (const b of bytes) controller.enqueue(Uint8Array.of(b));
+            controller.close();
+          },
+        });
+      },
+    },
+  };
+  const run = (req, quota) =>
+    ai({ request: req, env }, async (path, args) => {
+      assert.equal(path, "/rest/v1/rpc/tomato_ai_reserve");
+      assert.match(args.guest_digest, /^[a-f0-9]{64}$/);
+      assert.equal(args.session_digest, null);
+      return quota;
+    });
+  assert.equal((await ai({ request: request(), env: { SITE_ORIGIN: origin } })).status, 503);
+  assert.equal((await run(request(payload, "https://other.org"))).status, 403);
+  assert.equal((await run(request({ ...payload, question: "a".repeat(1001) }))).status, 400);
+  assert.equal((await run(request(), { error: "personal" })).status, 429);
+  assert.equal((await run(request(), { error: "site" })).status, 429);
+  assert.equal((await run(request(), {})).status, 503);
+  assert.equal(calls, 0);
+  const response = await run(request(), { remaining: 0 });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-ai-remaining"), "0");
+  const parts = [];
+  await readAnswer(response.body, (part) => parts.push(part));
+  assert.deepEqual(parts, ["计划", "完成"]);
+  await assert.rejects(
+    readAnswer(new Response('data: {"response":"半句"}\n').body, () => {}),
+    /incomplete/,
+  );
+  assert.equal(calls, 1);
 });

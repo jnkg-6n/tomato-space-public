@@ -29,10 +29,18 @@ if ($LASTEXITCODE -eq 0) { node tests/preview.mjs 3151 }
 | PAGES_READ_TOKEN | 可选，限定目标账号的 Pages Metadata Read 或 Pages Read 只读密钥 |
 | PAGES_ACCOUNT_ID、PAGES_PROJECT | 可选，和只读密钥一起设置，用于管理页查询本月项目部署记录 |
 
+## 小屿对话（可选，默认关闭）
+
+1. 确认 Workers Free、[模型与免费额度](https://developers.cloudflare.com/workers-ai/platform/pricing/)和同账号其他项目用量。若要求付费、绑卡或升级，保持关闭。本地 Wrangler 使用真实 AI 绑定也会消耗额度。
+2. 已完成 001 至 003 的项目只需执行一次 [004_ai.sql](supabase/migrations/004_ai.sql)。数据库只保存日期、账号 ID 或按日散列的游客 IP 和计数，首次成功预留时清理往日计数。仅 service_role 可调用预留函数。
+3. 在 Pages 正式环境添加名为 `AI` 的 [Workers AI 绑定](https://developers.cloudflare.com/pages/functions/bindings/#workers-ai)，复用账号服务的 SITE_ORIGIN、CLOUD_ENABLED 和 Supabase 配置。确认后设置 `AI_ENABLED=true` 并重新部署。无需用户密钥。预览环境不绑定正式库。移除 AI_ENABLED 并重新部署可关闭，账号写入开关不控制 AI。
+4. 用虚构问题测试流式输出、停止、重试和剩余次数，对照控制台实际消耗。默认模型 GLM-4.7-Flash。UTC 零点（北京时间早上 8 点）重置。游客按公网 IP，登录用户及管理员按各自账号，每日各 10 次。共享网络的游客共用额度，更换网络或切换身份可能另计。成功预留后即计次，包括中止、模型失败和重新生成。
+5. 本站输入正文合计最多 4096 UTF-8 字节，输出上限 768 token。按每次预留 56 Neurons（含格式余量）、每日预算 8000 估算，每天最多 142 次。此为本站预算，无法反映其他项目消耗或价格变更。更换模型、调整上下文或输出长度时要一并重算 SQL 预算。额度不足或服务异常时显示本地示例，不切换付费服务。
+
 ## 访客、配额和费用
 
 - 已执行前两项迁移的站点只需执行 003_visits.sql。新版在页面可见时通过 /api/account 匿名上报，每个浏览器每个 UTC 日成功后不再上报，含游客和登录用户。请求不带 Cookie 或账号，仅发送是否首访。浏览器只保存上次统计日期，尊重 DNT 和 GPC。站内数据库仅持久化每日汇总。清缓存、多设备、脚本和网络中断会影响估算，不适合计费或识别个人。每天最多记录 1 万次，超出后请求仍占用平台额度。关闭云端写入会暂停访客计数。账号活跃度根据最近使用账号服务的时间估算。
-- 管理页的部署查询仅统计本项目 UTC 当月可查询的部署记录，含预览，最多查询 10 页。并非账号所有项目的实际计费构建次数。Cloudflare Pages Free 每月 500 次构建。只对 /api/account 启用 Functions，其他静态请求不计 Functions。Workers Free 共享每日 100,000 次请求额度。检查分支部署策略，不需要预览时可仅保留 main 的自动部署。
+- 管理页的部署查询仅统计本项目 UTC 当月可查询的部署记录，含预览，最多查询 10 页。并非账号所有项目的实际计费构建次数。Cloudflare Pages Free 每月 500 次构建。只对 /api/account 和 /api/ai 启用 Functions，其他静态请求不计 Functions。Workers Free 共享每日 100,000 次请求额度。检查分支部署策略，不需要预览时可仅保留 main 的自动部署。
 - 此仓库的 GitHub Actions 会在 push 和 pull_request 时另行运行。相同 ref 的重复任务自动取消。私有仓库请在 GitHub Billing & licensing → Budgets and alerts 核对 Actions 预算及 Stop usage 设置，查看用量。若不接受额外支出，不要开启付费用量。取消重复任务不能代替账单限制。
 - Supabase Free 提供 500 MB 数据库与 5 GB 普通出站流量。应用默认最多 300 个账号，每个账号 800,000 字节同步数据，头像与个人资料计入该额度。这个数是注册上限，不是实测并发承诺。管理员可在 SQL Editor 执行 `update tomato.limits set seats=20 where id=1;` 缩小后续开放规模，不删除已有账号。
 - 数据库估算占用达 400 MB 后暂停新增账号和学习记录写入。全站每月同步下行正文估算限制为 2 GB，每日受计数业务请求限制为 30,000 次，已登录管理员保留管理通道。管理页在 70%、85%、95% 提示。计数不包含所有鉴权、失败请求、日志、平台开销和第三方服务，也无法阻止对公开接口的无效流量。实际费用以提供商控制台为准。出现异常先暂停新增注册与写入，必要时关闭云功能并重新部署。

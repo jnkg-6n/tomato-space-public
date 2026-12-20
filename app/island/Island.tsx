@@ -19,6 +19,7 @@ import { storage } from "../cloud";
 import type { Profile } from "../profile-state";
 import { SpaceHeader } from "../space-header";
 import { modes, useStudy } from "../study";
+import { CompanionButton, CompanionWindow } from "../xiaoyu";
 import { dateKey, lightCount, monthView, sign, visitIsland } from "./calendar";
 import { Journal } from "./journal";
 import type { createIsland } from "./scene";
@@ -440,7 +441,13 @@ export default function Island({ demo = false }: { demo?: boolean }) {
     </div>
   );
   return demo ? (
-    content()
+    <>
+      {content()}
+      <div className="xyDemo">
+        <CompanionButton />
+      </div>
+      <CompanionWindow />
+    </>
   ) : (
     <main className="islandPage" data-scene={s.scene}>
       <SpaceHeader island={{ season, choose, destination, render: content }} />

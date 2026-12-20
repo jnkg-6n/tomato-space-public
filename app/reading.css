@@ -353,7 +353,6 @@ dialog article:has(.library) {
   background: #0a1b2ec7;
   overflow: auto;
 }
-.readSide .planChat textarea,
 .notebook textarea {
   min-height: 0;
   color: white;
@@ -362,10 +361,7 @@ dialog article:has(.library) {
   resize: vertical;
   line-height: 1.65;
 }
-.readSide .planChat textarea {
-  border: 0;
-  background: none;
-}
+
 .readBar button[aria-pressed="true"] {
   color: #ffcaad;
 }

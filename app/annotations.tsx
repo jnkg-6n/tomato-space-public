@@ -1,8 +1,8 @@
 import { Bookmark, Copy, NotebookPen, Sparkles, Trash2, Underline, X } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { Chat } from "./plan-editor";
 import { locate, type Mark } from "./reading-state";
 import { newId } from "./study-state";
+import { Chat } from "./xiaoyu";
 
 const colors = { gold: "金色高亮", mint: "绿色高亮", sky: "蓝色高亮", line: "划线" } as const;
 type Shade = keyof typeof colors;

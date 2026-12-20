@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useStudy } from "./study";
 import { newId, type Plan, savePlan, scenes, switchScene } from "./study-state";
+import { Chat, CompanionButton } from "./xiaoyu";
 import "./plan-editor.css";
 
 const fields = [
@@ -36,91 +37,11 @@ const tones = [
   { name: "抹茶", icon: Leaf },
 ];
 
-export function Chat({
-  close,
-  reading = false,
-  excerpt,
-}: {
-  close: () => void;
-  reading?: boolean;
-  excerpt?: { text: string };
-}) {
-  const prompts = reading
-    ? ["解释这段文字", "总结本章要点", "根据本章出三道复习题"]
-    : ["帮我把目标拆成每周任务", "推荐适合我的学习资源"];
-  const [text, setText] = useState("");
-  const [messages, setMessages] = useState<{ id: string; text: string }[]>([]);
-  useEffect(() => {
-    if (excerpt) setText(`请解释这段文字：\n${excerpt.text}`);
-  }, [excerpt]);
-  const log = useRef<HTMLDivElement>(null);
-  return (
-    <div className="planChat">
-      <div className="chatHeading">
-        <Sparkles />
-        AI 助手
-        <button type="button" aria-label="关闭 AI" onClick={close}>
-          <X />
-        </button>
-      </div>
-      <div ref={log} className="chatLog" role="log">
-        {!messages.length && (
-          <div className="chatIntro">
-            <Sparkles />
-            <strong>{reading ? "一起读懂这本书" : "一起规划学习"}</strong>
-            <p>可以先写下你的问题，或选择一个话题。</p>
-            {prompts.map((q) => (
-              <button key={q} type="button" onClick={() => setText(q)}>
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className="bubble">
-            {m.text}
-          </div>
-        ))}
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!text.trim()) return;
-          setMessages([...messages, { id: newId(), text: text.trim() }]);
-          setText("");
-          requestAnimationFrame(() => {
-            if (log.current) log.current.scrollTop = log.current.scrollHeight;
-          });
-        }}
-      >
-        <textarea
-          rows={2}
-          aria-label="AI 消息"
-          placeholder="输入你的问题…"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-        />
-        <div>
-          预览 · 仅本次显示，AI 尚未接入
-          <button type="submit" disabled={!text.trim()} aria-label="发送">
-            <ArrowUp />
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
 export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: string) => void }) {
   const { s, update } = useStudy();
   const [draft, set] = useState(initial);
-  const [tone, setTone] = useState("");
+  // null keeps the initial chat style; an empty string means a scene was selected.
+  const [tone, setTone] = useState<string | null>(null);
   const menu = useRef<HTMLDivElement>(null);
   const BackgroundIcon = tones.find((item) => item.name === tone)?.icon ?? Landscape;
   const [edit, editing] = useState(true);
@@ -233,6 +154,7 @@ export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: strin
           <ArrowLeft />
           <span>计划列表</span>
         </button>
+        {!existing && <CompanionButton />}
         <div>
           {!existing && (
             <button
@@ -426,7 +348,7 @@ export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: strin
             )}
           </div>
         </div>
-        <div className="chatRail" hidden={!ai}>
+        <div className="chatRail" hidden={!ai} data-scene={tone === "" ? s.scene : undefined}>
           <Chat close={() => chat(false)} />
         </div>
       </div>

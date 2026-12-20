@@ -18,7 +18,7 @@ function reply(data, status = 200, cookie) {
       `__Host-tomato=${cookie}; HttpOnly; Secure; Path=/; SameSite=Strict; Max-Age=${cookie ? 1209600 : 0}`;
   return new Response(JSON.stringify(data), { status, headers });
 }
-function backend(env) {
+export function backend(env) {
   return async (path, body, method = "POST") => {
     const url = env.SUPABASE_URL.trim().replace(/\/+$/, "");
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) throw Error("SETUP-001");

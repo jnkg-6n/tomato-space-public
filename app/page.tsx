@@ -29,6 +29,7 @@ import {
   startTask,
   toggleTimer,
 } from "./study-state";
+import { CompanionButton } from "./xiaoyu";
 export default function Home() {
   const { s, update, playing, toggle } = useStudy();
   const [afterFinish, setAfterFinish] = useState(0);
@@ -63,6 +64,7 @@ export default function Home() {
       <section className="title">
         <h1>{scene.name}</h1>
         <small>{scene.subtitle}</small>
+        <CompanionButton />
       </section>
       <div className="workspace">
         <FocusTimer

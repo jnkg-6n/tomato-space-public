@@ -25,6 +25,7 @@ import { Portrait } from "./portrait";
 import { initialProfile, type Profile, parseProfile, profileKey } from "./profile-state";
 import { useAttendance, useStudy } from "./study";
 import { sceneFor, scenes, switchScene } from "./study-state";
+import { CompanionButton, CompanionWindow } from "./xiaoyu";
 
 const Reading = dynamic(() => import("./reading"), {
   ssr: false,
@@ -158,6 +159,7 @@ export function SpaceHeader({
         alt="番茄空间"
         className="logo"
       />
+      {(panel || island) && <CompanionButton />}
       <nav
         className={expanded ? "expanded" : ""}
         onPointerEnter={(e) => {
@@ -313,7 +315,12 @@ export function SpaceHeader({
   return (
     <>
       {island?.render(profile, saveProfile)}
-      {!panel && bar}
+      {!panel && (
+        <>
+          {bar}
+          <CompanionWindow />
+        </>
+      )}
       <dialog
         className={panel === "计划" ? "spacePanel planner" : "spacePanel"}
         ref={dialog}
@@ -324,7 +331,12 @@ export function SpaceHeader({
           else open("");
         }}
       >
-        {panel && bar}
+        {panel && (
+          <>
+            {bar}
+            <CompanionWindow />
+          </>
+        )}
         <article key={panel}>
           {panel === "主页" && (
             <PersonalPage
