@@ -25,6 +25,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -33,7 +34,7 @@ import { storage } from "./cloud";
 import { localDay, planBrief, readDay, todayBrief, weekBrief } from "./footprint-state";
 import { useStudy } from "./study";
 import { newId, type Plan, reviewSteps, startDay, suggestedSteps } from "./study-state";
-import { readAnswer } from "./xiaoyu-stream.mjs";
+import { pacedAnswer, readAnswer } from "./xiaoyu-stream.mjs";
 import "./xiaoyu.css";
 
 const Answer = dynamic(() => import("./xiaoyu-answer.mjs"), { loading: () => <p>…</p> });
@@ -122,15 +123,20 @@ function useThreads(mode: Mode) {
     }
     const timer = setTimeout(() => controller.abort(), 60000);
     let answer = "";
+    const stream = pacedAnswer(
+      controller.signal,
+      (text: string) => update({ answer: text }),
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
     function fallback(reason: string) {
-      update({
-        notice: `${reason} · 本地示例`,
-        answer: preview(
-          turn.question,
-          mode,
-          retry && last?.answer === preview(turn.question, mode, false),
-        ),
-      });
+      update({ notice: `${reason} · 本地示例` });
+      const example = preview(
+        turn.question,
+        mode,
+        retry && last?.answer === preview(turn.question, mode, false),
+      );
+      if (controller.signal.aborted) update({ answer: example });
+      else stream.append(example);
     }
     try {
       if (process.env.NEXT_PUBLIC_NEXT_LOCAL === "1") return fallback("本机未启用 AI");
@@ -160,17 +166,20 @@ function useThreads(mode: Mode) {
       update({ remaining: Number(response.headers.get("X-AI-Remaining")) });
       await readAnswer(response.body, (part: string) => {
         answer += part;
-        update({ answer });
+        stream.append(part);
       });
     } catch (error) {
-      if (answer.trim())
+      if (answer.trim()) {
+        controller.abort();
         update({
+          answer,
           notice:
             error instanceof Error && error.message === "length" ? "已达回复长度上限" : "回复中断",
         });
-      else fallback(controller.signal.aborted ? "请求超时" : "AI 暂时不可用");
+      } else fallback(controller.signal.aborted ? "请求超时" : "AI 暂时不可用");
     } finally {
       clearTimeout(timer);
+      await stream.finish();
       if (active.current === controller) {
         active.current = null;
         run(false);
@@ -583,16 +592,20 @@ function Conversation({
   }
   const last = current.turns.at(-1);
   const stick = useRef(true);
-  useEffect(() => {
-    if (!history && log.current && (!last?.answer || stick.current))
-      log.current.scrollTop = log.current.scrollHeight;
-  }, [history, last]);
-  useEffect(() => {
-    if (current.id && log.current && !history && !picker) {
-      stick.current = true;
-      log.current.scrollTop = log.current.scrollHeight;
-    }
-  }, [current.id, history, picker]);
+  const turnId = last?.id;
+  useLayoutEffect(() => {
+    const el = log.current;
+    if (!el || history || picker || !turnId) return;
+    stick.current = true;
+    const follow = () => {
+      if (stick.current) el.scrollTop = el.scrollHeight;
+    };
+    follow();
+    const observer = new ResizeObserver(follow);
+    observer.observe(el);
+    if (el.lastElementChild) observer.observe(el.lastElementChild);
+    return () => observer.disconnect();
+  }, [turnId, history, picker]);
   if (history)
     return (
       <div className="xyHistory">
@@ -632,10 +645,11 @@ function Conversation({
       <div
         className="xyLog"
         role="log"
+        aria-busy={pending}
         ref={log}
         onScroll={(e) => {
           const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 4;
         }}
       >
         {!last && (
@@ -685,7 +699,15 @@ function Conversation({
                 <strong>小屿</strong>
                 {t.notice && <span> · {t.notice}</span>}
                 <div className="xyAnswer">
-                  {t.answer ? <Answer text={t.answer} /> : !t.stopped && "…"}
+                  {t.answer ? (
+                    <Answer text={t.answer} streaming={pending && last === t} />
+                  ) : pending && last === t ? (
+                    <span className="xyWaiting" role="status" aria-label="小屿正在回复">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  ) : null}
                 </div>
                 {t.stopped && <span>已停止</span>}
                 {plan &&

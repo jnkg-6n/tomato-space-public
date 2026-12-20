@@ -501,6 +501,38 @@ main:has(.spacePanel[open]) > .title .xyTrigger {
   color: #bcdcff;
   font-size: 13px;
 }
+.xyWaiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 1.8em;
+}
+.xyWaiting i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xyWaiting i {
+    animation: xyPulse 1.2s ease-in-out infinite;
+  }
+  .xyWaiting i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .xyWaiting i:last-child {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes xyPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 .xyAnswer {
   margin-top: 5px;
   line-height: 1.8;

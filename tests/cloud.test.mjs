@@ -1,9 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readAnswer } from "../app/xiaoyu-stream.mjs";
+import { pacedAnswer, readAnswer } from "../app/xiaoyu-stream.mjs";
 import { deployments, onRequest } from "../functions/api/account.js";
 import { onRequest as ai } from "../functions/api/ai.js";
 import { fixture } from "./cloud-fixture.mjs";
+
+test("小屿分批显示合并到达的内容，保留中文、表情和 Markdown", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const frames = [];
+  const stream = pacedAnswer(new AbortController().signal, (text) => frames.push(text));
+  stream.append("🌱你好");
+  stream.append("，**继续**");
+  assert.deepEqual(frames, ["🌱"]);
+  const complete = stream.finish();
+  for (let i = 0; i < 16; i++) t.mock.timers.tick(32);
+  await complete;
+  assert.equal(frames.at(-1), "🌱你好，**继续**");
+  assert.ok(frames.length > 2);
+});
+
+test("停止生成后不再显示缓冲文字，减少动态效果时直接显示增量", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const controller = new AbortController();
+  const frames = [];
+  const stream = pacedAnswer(controller.signal, (text) => frames.push(text));
+  stream.append("先停一下");
+  const complete = stream.finish();
+  controller.abort();
+  stream.append("迟到的消息");
+  t.mock.timers.tick(1000);
+  await complete;
+  assert.deepEqual(frames, ["先"]);
+  const direct = pacedAnswer(new AbortController().signal, (text) => frames.push(text), true);
+  direct.append("新对话");
+  direct.append("开始");
+  await direct.finish();
+  assert.deepEqual(frames, ["先", "新对话", "新对话开始"]);
+});
 
 test("未配置云账号时默认关闭", async () => {
   const r = await onRequest({ request: new Request("https://example.org/api/account"), env: {} });
@@ -382,7 +415,11 @@ test("小屿正确显示中文加粗和分行，不加载外部图片或嵌入 H
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { default: Answer } = await import("../app/xiaoyu-answer.mjs");
-  const render = (text) => renderToStaticMarkup(createElement(Answer, { text }));
+  const render = (text, streaming = false) =>
+    renderToStaticMarkup(createElement(Answer, { text, streaming }));
+  assert.match(render("今天**完成", true), /<strong>完成<\/strong>/);
+  assert.match(render("今天**完成", false), /\*\*完成/);
+  assert.match(render("计算 `2 ** 3`", true), /<code>2 \*\* 3<\/code>/);
   const reply = render("接下来的**学习目标**是什么？\n把需要处理的**原文/记录**发给我吧。");
   assert.match(reply, /<strong>学习目标<\/strong>/);
   assert.match(reply, /<strong>原文\/记录<\/strong>/);
