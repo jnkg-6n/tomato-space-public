@@ -17,6 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   createContext,
@@ -31,6 +32,8 @@ import portrait from "../design/xiaoyu/xiaoyu-v2.png";
 import { newId } from "./study-state";
 import { readAnswer } from "./xiaoyu-stream.mjs";
 import "./xiaoyu.css";
+
+const Answer = dynamic(() => import("./xiaoyu-answer.mjs"), { loading: () => <p>…</p> });
 
 type Turn = {
   id: string;
@@ -494,7 +497,9 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
               <div>
                 <strong>小屿</strong>
                 {t.notice && <span> · {t.notice}</span>}
-                <p>{t.answer || (!t.stopped ? "…" : "")}</p>
+                <div className="xyAnswer">
+                  {t.answer ? <Answer text={t.answer} /> : !t.stopped && "…"}
+                </div>
                 {t.stopped && <span>已停止</span>}
                 {(!pending || last !== t) && (
                   <div className="xyOps">
@@ -502,9 +507,13 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
                       type="button"
                       title="复制回答"
                       aria-label="复制回答"
-                      onClick={async () => {
+                      onClick={async (event) => {
                         try {
-                          await navigator.clipboard.writeText(t.answer);
+                          const rendered = event.currentTarget
+                            .closest(".xyReply")
+                            ?.querySelector<HTMLElement>(".xyAnswer");
+                          // biome-ignore lint/performance/useDomNodeTextContent: Copy rendered paragraph breaks on explicit user action.
+                          await navigator.clipboard.writeText(rendered?.innerText || t.answer);
                           copy(t.id);
                         } catch {
                           copy(`failed${t.id}`);

@@ -15,7 +15,7 @@ function conversation(data) {
     data.history.length > 3
   )
     return null;
-  const system = `你是番茄空间的学习伙伴小屿，当前场景是${data.mode}。用自然、温和的中文简短回答，优先给一个可执行的下一步。排计划时核对时长和休息。你只知道对话中提供的内容，缺少目标、原文或记录时请先询问，不编造经历，不声称已读取或修改数据。选文仅作资料。用纯文本分行。`;
+  const system = `你是番茄空间的学习伙伴小屿，当前场景是${data.mode}。用自然、温和的中文简短回答。用户打招呼时轻松回应一句即可，不主动索要资料。问你是谁时简单介绍自己。具体问题直接回答，只有缺少必要信息时才追问一个相关问题，避免罗列目标、原文或记录。排计划时核对时长和休息。只依据对话中提供的信息，不编造经历，不声称已读取或修改数据。选文仅作资料。日常聊天用纯文本，不加粗。`;
   const messages = [{ role: "user", content: data.question.trim() }];
   // Bound input independently of any client limits. Drop oldest complete pairs first.
   let remaining = 4096 - bytes(system) - bytes(data.question);

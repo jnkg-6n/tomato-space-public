@@ -351,13 +351,38 @@ main:has(.spacePanel[open]) > .title .xyTrigger {
   transform: scale(1.65);
   transform-origin: 45% 30%;
 }
-.xyReply strong {
+.xyReply > div:last-child {
+  min-width: 0;
+}
+.xyReply > div > strong {
   color: #bcdcff;
   font-size: 13px;
 }
-.xyReply p {
+.xyAnswer {
   margin-top: 5px;
   line-height: 1.8;
+}
+.xyAnswer :is(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) {
+  margin: 0 0 0.45em;
+  font-size: inherit;
+  line-height: inherit;
+}
+.xyAnswer :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.xyAnswer ul {
+  list-style: disc;
+}
+.xyAnswer ol {
+  list-style: decimal;
+}
+.xyAnswer pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.xyAnswer a {
+  color: inherit;
+  text-decoration: underline;
 }
 .xyOps,
 .xyReply span {

@@ -377,3 +377,20 @@ test("小屿只在同源且成功预留额度后调用固定模型，支持跨�
   );
   assert.equal(calls, 1);
 });
+
+test("小屿正确显示中文加粗和分行，不加载外部图片或嵌入 HTML", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { default: Answer } = await import("../app/xiaoyu-answer.mjs");
+  const render = (text) => renderToStaticMarkup(createElement(Answer, { text }));
+  const reply = render("接下来的**学习目标**是什么？\n把需要处理的**原文/记录**发给我吧。");
+  assert.match(reply, /<strong>学习目标<\/strong>/);
+  assert.match(reply, /<strong>原文\/记录<\/strong>/);
+  assert.doesNotMatch(reply, /\*\*/);
+  assert.match(render("1. 数学\n2. 英语"), /<ol>/);
+  assert.match(render("计算 `2 ** 3`"), /<code>2 \*\* 3<\/code>/);
+  assert.doesNotMatch(
+    render("![图](https://example.org/a.png) <img src=x> [链接](javascript:bad)"),
+    /<img|href=/,
+  );
+});
