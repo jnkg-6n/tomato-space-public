@@ -5,6 +5,7 @@ import {
   importSnapshot,
   investments,
   overall,
+  planBrief,
   readDay,
   readHistory,
   recordBook,
@@ -12,6 +13,8 @@ import {
   saveReview,
   shift,
   summary,
+  todayBrief,
+  weekBrief,
 } from "./footprint-state.ts";
 import {
   changeTask,
@@ -37,6 +40,71 @@ function memory() {
 }
 const date = "2026-12-31";
 const end = new Date(2026, 11, 31, 23, 58).getTime();
+
+test("小屿今日摘要按任务 ID 匹配提前结束的时长，不带示例、笔记或标识", () => {
+  const store = memory();
+  const task = { id: "private-id", name: "线性代数", done: false };
+  const s = startTask({ ...defaults, date, tasks: [task] }, task, end);
+  const finished = finishFocus(s, end + 73000);
+  recordChanges(store, s, finished, end + 73000);
+  saveReview(store, date, ["私人复盘", "", ""]);
+  const brief = todayBrief(
+    date,
+    [...defaults.tasks, { ...task, name: "代数练习" }],
+    readDay(store, date),
+  );
+  assert.match(brief, /已记录专注 1 分钟 13 秒，完整 0 轮/);
+  assert.match(brief, /待办：代数练习（今日专注 1 分钟 13 秒）/);
+  assert.match(brief, /已完成 0\/1 项/);
+  assert.doesNotMatch(brief, /私人复盘|private-id|线性代数|精读英文/);
+});
+
+test("小屿七日统计跨年只含最近七天数字，不带书名和任务内容", () => {
+  const store = memory();
+  for (const offset of [-6, -5, 0, 1, 2]) {
+    const day = shift(date, offset);
+    importSnapshot(store, {
+      ...defaults,
+      date: day,
+      total: 15,
+      rounds: 1,
+      tasks: [{ id: "a", name: "私人任务", done: true }],
+    });
+  }
+  const brief = weekBrief(store, "2027-01-01");
+  assert.match(brief, /共专注 45 分钟，有专注记录 3 天/);
+  assert.match(brief, /12-27：专注 0 分钟/);
+  assert.match(brief, /01-01：专注 15 分钟，完成任务 1 项/);
+  assert.doesNotMatch(brief, /12-25|01-02|私人任务/);
+  assert.equal(brief.split("\n").length, 9);
+});
+
+test("小屿计划摘要限制长度，优先展示待办，跳过未填写的步骤", () => {
+  const plan = {
+    name: "",
+    goal: "",
+    steps: [{ name: "  " }],
+    description: "私密说明",
+    guidance: "私密指导",
+  };
+  assert.equal(planBrief(plan), "");
+  assert.match(planBrief({ ...plan, name: "微积分" }), /尚未安排任务/);
+  const steps = Array.from({ length: 8 }, (_, i) => ({
+    id: String(i),
+    name: i === 0 ? "已完成项" : "🌿".repeat(100),
+    done: i === 0,
+  }));
+  const brief = planBrief({
+    ...plan,
+    name: "备考",
+    goal: "复习",
+    steps: [...plan.steps, ...steps],
+  });
+  assert.match(brief, /已完成 1\/8 项/);
+  assert.match(brief, /另有 2 项未列出/);
+  assert.doesNotMatch(brief, /私密|已完成项|�/);
+  assert.ok(brief.length < 1000);
+});
 
 test("旧版只导入有据可查的汇总，跨年恢复过期专注不重复结算", () => {
   const db = memory();

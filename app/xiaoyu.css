@@ -262,6 +262,149 @@ main:has(.spacePanel[open]) > .title .xyTrigger {
   margin-left: auto;
   opacity: 0.6;
 }
+.xySide .xyPick,
+.xyPickerActions button,
+.xySide .xyAdded {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 13px;
+  border-radius: 14px;
+  padding: 6px 11px;
+}
+.xySide .xyPick {
+  margin: 8px 0 4px;
+}
+.xySide .xyAdded {
+  margin: 4px 14px;
+  flex: none;
+}
+.xyPicker {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+.xyPicker p {
+  margin: 6px 0 12px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.xyChoices {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.xyChoices > div {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: start;
+  gap: 4px 9px;
+  margin-bottom: 8px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.planStudio .xyChoices input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  cursor: pointer;
+  accent-color: #689dc4;
+}
+.planStudio .xyChoices textarea {
+  color: inherit;
+  min-width: 0;
+  font: inherit;
+  text-shadow: none;
+  padding: 0;
+  background: transparent;
+  max-height: 9em;
+}
+.xyChoices input:not(:checked) + textarea {
+  opacity: 0.55;
+}
+.xyChoices span {
+  grid-column: 2;
+  color: var(--soft);
+  font-size: 12px;
+}
+.xyPickerActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.xySide .xyPickerActions button:last-child {
+  background: var(--ink, #c4def8);
+  color: var(--sheet, #112941);
+}
+.xyPickerActions button:disabled {
+  opacity: 0.5;
+}
+.xyBrief {
+  margin: 6px 16px 0;
+  flex: none;
+  position: relative;
+  font-size: 12px;
+  color: var(--soft);
+}
+.xyBriefOptions,
+.xyBriefPreview footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.xyBrief button {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px 8px;
+}
+.xyBrief button[aria-pressed="true"],
+.xyBriefPreview button:last-child {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.xyLog:has(+ .xyBrief .xyBriefPreview) {
+  display: none;
+}
+.xyBrief:has(.xyBriefPreview) {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+}
+.xyBriefPreview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  overflow: auto;
+}
+.xyBriefPreview > div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 36px;
+  font-size: 13px;
+}
+.xyBriefPreview footer {
+  flex: none;
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+.xyBriefPreview small {
+  margin-right: auto;
+  color: var(--soft);
+}
 .xyForm {
   flex: none;
   display: flex;

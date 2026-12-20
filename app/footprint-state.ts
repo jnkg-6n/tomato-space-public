@@ -1,4 +1,4 @@
-import type { StudyState } from "./study-state";
+import type { Plan, StudyState } from "./study-state";
 
 export type Entry = {
   id: string;
@@ -89,6 +89,69 @@ export function readDay(store: Storage, date: string): Day {
   const raw = store.getItem(prefix + date);
   if (raw === null) return blank();
   return parseDay(raw);
+}
+
+// Only include fields that are visible in the editable chat draft.
+function short(value: string, limit = 42) {
+  const text = value.replace(/\s+/g, " ").trim();
+  const chars = Array.from(text);
+  return chars.length > limit ? `${chars.slice(0, limit).join("")}…` : text;
+}
+
+function taskLines(tasks: Plan["steps"], seconds = new Map<string, number>()) {
+  const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done));
+  const lines = sorted.slice(0, 6).map((task) => {
+    const time = seconds.get(task.id);
+    return `· ${task.done ? "已完成" : "待办"}：${short(task.name)}${time ? `（今日专注 ${duration(time / 60)}）` : ""}`;
+  });
+  if (tasks.length > 6) lines.push(`另有 ${tasks.length - 6} 项未列出`);
+  return lines;
+}
+
+export function planBrief(plan: Plan) {
+  const steps = plan.steps.filter((step) => step.name.trim());
+  const name = short(plan.name),
+    goal = short(plan.goal, 100);
+  if (!name && !goal && !steps.length) return "";
+  return [
+    `当前计划：${name || "未命名计划"}`,
+    goal && `目标：${goal}`,
+    steps.length
+      ? `进度：已完成 ${steps.filter((step) => step.done).length}/${steps.length} 项`
+      : "尚未安排任务",
+    ...taskLines(steps),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export function todayBrief(date: string, tasks: StudyState["tasks"], day: Day) {
+  const actual = tasks.filter((task) => !task.id.startsWith("sample-") && task.name.trim());
+  const stats = summary(day);
+  const times = investments({ [date]: day }).tasks;
+  return [
+    `今日学习（${date}）`,
+    `已记录专注 ${duration(stats.minutes)}，完整 ${stats.rounds} 轮`,
+    actual.length
+      ? `今日清单：已完成 ${actual.filter((task) => task.done).length}/${actual.length} 项`
+      : "今日清单暂无自建任务",
+    ...taskLines(actual, times),
+  ].join("\n");
+}
+
+export function weekBrief(store: Storage, today: string) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = shift(today, i - 6);
+    return { date, ...summary(readDay(store, date)) };
+  });
+  const total = days.reduce((sum, day) => sum + day.minutes, 0);
+  return [
+    `近 7 天学习足迹（截至 ${today}）`,
+    `共专注 ${duration(total)}，有专注记录 ${days.filter((day) => day.minutes > 0).length} 天`,
+    ...days.map(
+      (day) => `${day.date.slice(5)}：专注 ${duration(day.minutes)}，完成任务 ${day.tasks} 项`,
+    ),
+  ].join("\n");
 }
 export function parseDay(raw: string): Day {
   const data = JSON.parse(raw);

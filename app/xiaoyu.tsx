@@ -29,7 +29,10 @@ import {
   useState,
 } from "react";
 import portrait from "../design/xiaoyu/xiaoyu-v2.png";
-import { newId } from "./study-state";
+import { storage } from "./cloud";
+import { localDay, planBrief, readDay, todayBrief, weekBrief } from "./footprint-state";
+import { useStudy } from "./study";
+import { newId, type Plan, reviewSteps, startDay, suggestedSteps } from "./study-state";
 import { readAnswer } from "./xiaoyu-stream.mjs";
 import "./xiaoyu.css";
 
@@ -45,13 +48,16 @@ type Turn = {
 };
 type Thread = { id: string; draft: string; turns: Turn[] };
 type Mode = "学习" | "阅读" | "计划";
+const breakdown = "请把学习目标拆解成具体任务，跳过已有任务，每行一项。";
 const suggestions = {
   学习: ["帮我安排今天的学习", "陪我读懂一段文字", "带我回顾今天的收获"],
   阅读: ["解释这段文字", "总结本章要点", "根据本章出三道复习题"],
-  计划: ["帮我把目标拆成每周任务", "推荐适合我的学习资源", "帮我调整学习节奏"],
+  计划: ["帮我拆解学习目标", "推荐适合我的学习资源", "帮我调整学习节奏"],
 };
 const icons = [ListChecks, BookOpen, Sparkles];
 function preview(q: string, mode: Mode, alternate: boolean) {
+  if (mode === "计划" && q.includes(breakdown))
+    return "示例清单（未分析你的计划）\n\n- 列出三个还不熟悉的知识点\n- 挑一个知识点完成两道练习\n- 对照答案，记录一处易错点";
   if (alternate)
     return "换一种思路，试着用一句话写下你最想弄清的问题。\n\n先写出已有的答案，再标出最没把握的地方，下一轮专注就从那里开始。";
   if (mode === "阅读" || /读|文字|解释|本章/.test(q))
@@ -410,11 +416,171 @@ function Tools({ chat }: { chat: ReturnType<typeof useThreads> }) {
     </>
   );
 }
-function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
+type BriefKind = "今日学习" | "近 7 天" | "当前计划";
+function StudyBrief({
+  plan,
+  insert,
+}: {
+  plan?: Plan;
+  insert: (text: string, split?: boolean) => void;
+}) {
+  const { s } = useStudy();
+  const [preview, show] = useState<{ kind: BriefKind; text: string; error?: string }>();
+  const options: BriefKind[] = plan ? ["当前计划", "今日学习", "近 7 天"] : ["今日学习", "近 7 天"];
+  function choose(kind: BriefKind) {
+    if (preview?.kind === kind) return show(undefined);
+    try {
+      const date = localDay(Date.now());
+      const text =
+        kind === "当前计划" && plan
+          ? planBrief(plan)
+          : kind === "近 7 天"
+            ? weekBrief(storage(), date)
+            : todayBrief(date, startDay(s, date).tasks, readDay(storage(), date));
+      show({ kind, text, error: text ? undefined : "先填写计划名称、目标或任务，再来引用吧。" });
+    } catch {
+      show({ kind, text: "", error: "暂时无法读取学习足迹，请稍后再试。" });
+    }
+  }
+  return (
+    <div className="xyBrief">
+      <div className="xyBriefOptions">
+        引用
+        {options.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={preview?.kind === kind}
+            onClick={() => choose(kind)}
+          >
+            {kind}
+          </button>
+        ))}
+      </div>
+      {preview && (
+        <section className="xyBriefPreview" aria-label="学习摘要预览">
+          <div>{preview.error || preview.text}</div>
+          <footer>
+            <small>仅预览，加入后可编辑</small>
+            <button type="button" onClick={() => show(undefined)}>
+              取消
+            </button>
+            {preview.text && (
+              <>
+                {preview.kind === "当前计划" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      insert(preview.text, true);
+                      show(undefined);
+                    }}
+                  >
+                    拆解任务
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    insert(preview.text);
+                    show(undefined);
+                  }}
+                >
+                  加入消息
+                </button>
+              </>
+            )}
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+type PlanTools = { plan?: Plan; onAddSteps?: (names: string[]) => void };
+function StepPicker({
+  plan,
+  items,
+  onAddSteps,
+  cancel,
+}: PlanTools & { plan: Plan; items: string[]; cancel: () => void }) {
+  const [rows, setRows] = useState(() =>
+    items.map((name) => ({ name, selected: true, id: newId() })),
+  );
+  const chosen = rows.filter((r) => r.selected);
+  const errors = reviewSteps(
+    plan,
+    chosen.map((r) => r.name),
+  );
+  const names = chosen.filter((_, i) => !errors[i]).map((r) => r.name);
+  function change(id: string, patch: { name?: string; selected?: boolean }) {
+    setRows((old) => old.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  }
+  return (
+    <section className="xyPicker" aria-label="挑选任务">
+      <strong>挑选任务</strong>
+      <p>可修改任务名称。重复或空白项会跳过，原有任务保持不变。</p>
+      <div className="xyChoices">
+        {rows.map((row, i) => {
+          const error = errors[chosen.indexOf(row)];
+          return (
+            <div key={row.id}>
+              <input
+                type="checkbox"
+                aria-label={`选择建议 ${i + 1}`}
+                checked={row.selected}
+                onChange={(e) => change(row.id, { selected: e.target.checked })}
+              />
+              <textarea
+                rows={2}
+                aria-label={`建议任务 ${i + 1}`}
+                value={row.name}
+                aria-invalid={!!error}
+                onChange={(e) => change(row.id, { name: e.target.value.replace(/[\r\n]+/g, " ") })}
+              />
+              {error && <span>{error}</span>}
+            </div>
+          );
+        })}
+      </div>
+      <p>{onAddSteps ? "加入草稿后，点击计划页的「保存」生效。" : "切换到编辑模式后即可加入。"}</p>
+      <div className="xyPickerActions">
+        <button type="button" onClick={cancel}>
+          取消
+        </button>
+        <button
+          type="button"
+          disabled={!onAddSteps || !names.length}
+          onClick={() => onAddSteps?.(names)}
+        >
+          加入草稿 · {names.length} 项
+        </button>
+      </div>
+    </section>
+  );
+}
+function Conversation({
+  chat,
+  plan,
+  onAddSteps,
+}: { chat: ReturnType<typeof useThreads> } & PlanTools) {
   const { current, history, mode, pending } = chat;
   const log = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null);
   const [copied, copy] = useState("");
+  const [picker, pick] = useState<{ id: string; items: string[] }>();
+  const [added, report] = useState("");
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => report(""), 4000);
+    return () => clearTimeout(timer);
+  }, [added]);
+  function insert(text: string, split = false) {
+    const draft = current.draft.trimEnd();
+    const parts = [draft];
+    if (split && !draft.includes(breakdown)) parts.push(breakdown);
+    if (text && !draft.includes(text)) parts.push(text);
+    chat.draft(parts.filter(Boolean).join("\n\n"));
+    input.current?.focus();
+  }
   const last = current.turns.at(-1);
   const stick = useRef(true);
   useEffect(() => {
@@ -422,11 +588,11 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
       log.current.scrollTop = log.current.scrollHeight;
   }, [history, last]);
   useEffect(() => {
-    if (current.id && log.current && !history) {
+    if (current.id && log.current && !history && !picker) {
       stick.current = true;
       log.current.scrollTop = log.current.scrollHeight;
     }
-  }, [current.id, history]);
+  }, [current.id, history, picker]);
   if (history)
     return (
       <div className="xyHistory">
@@ -443,6 +609,23 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
           </div>
         ))}
       </div>
+    );
+  if (plan && picker && current.turns.some((t) => t.id === picker.id))
+    return (
+      <StepPicker
+        plan={plan}
+        items={picker.items}
+        cancel={() => pick(undefined)}
+        onAddSteps={
+          onAddSteps
+            ? (names) => {
+                onAddSteps(names);
+                report(`已加入 ${names.length} 项，保存计划后生效`);
+                pick(undefined);
+              }
+            : undefined
+        }
+      />
     );
   return (
     <>
@@ -475,12 +658,16 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
                   key={q}
                   type="button"
                   onClick={() => {
+                    if (plan && i === 0) {
+                      insert(planBrief(plan), true);
+                      return;
+                    }
                     chat.draft(q);
                     input.current?.focus();
                   }}
                 >
                   <Icon />
-                  {q}
+                  {plan && i === 0 && planBrief(plan) ? "引用当前计划，拆解任务" : q}
                   <ChevronRight />
                 </button>
               );
@@ -501,6 +688,20 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
                   {t.answer ? <Answer text={t.answer} /> : !t.stopped && "…"}
                 </div>
                 {t.stopped && <span>已停止</span>}
+                {plan &&
+                  !pending &&
+                  !t.stopped &&
+                  (!t.notice || t.notice.endsWith("本地示例")) &&
+                  suggestedSteps(t.answer).length > 0 && (
+                    <button
+                      type="button"
+                      className="xyPick"
+                      onClick={() => pick({ id: t.id, items: suggestedSteps(t.answer) })}
+                    >
+                      <ListChecks />
+                      {t.notice ? "挑选示例任务" : "挑选任务"}
+                    </button>
+                  )}
                 {(!pending || last !== t) && (
                   <div className="xyOps">
                     <button
@@ -536,6 +737,13 @@ function Conversation({ chat }: { chat: ReturnType<typeof useThreads> }) {
           </div>
         ))}
       </div>
+      {added && (
+        <button type="button" className="xyAdded" onClick={() => report("")}>
+          {added}
+          <X />
+        </button>
+      )}
+      {mode !== "阅读" && !pending && <StudyBrief key={current.id} plan={plan} insert={insert} />}
       <form
         className="xyForm"
         onSubmit={(e) => {
@@ -597,11 +805,13 @@ export function Chat({
   close,
   reading = false,
   excerpt,
+  plan,
+  onAddSteps,
 }: {
   close: () => void;
   reading?: boolean;
   excerpt?: { text: string };
-}) {
+} & PlanTools) {
   const chat = useThreads(reading ? "阅读" : "计划");
   const previous = useRef<typeof excerpt>(undefined);
   useEffect(() => {
@@ -621,7 +831,7 @@ export function Chat({
           <X />
         </button>
       </div>
-      <Conversation chat={chat} />
+      <Conversation key={chat.current.id} chat={chat} plan={plan} onAddSteps={onAddSteps} />
     </div>
   );
 }

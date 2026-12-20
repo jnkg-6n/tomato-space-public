@@ -5,17 +5,70 @@ import test from "node:test";
 import { recordings } from "./audio.ts";
 import {
   advanceTimer,
+  appendSteps,
   changeTask,
   defaults,
   reconcile,
   restoreStudy,
+  reviewSteps,
   savePlan,
   scenes,
   schedule,
   sounds,
   startDay,
+  suggestedSteps,
   switchScene,
 } from "./study-state.ts";
+
+test("小屿识别任务列表，跳过代码块、标题、链接及已勾选项", () => {
+  const answer = [
+    "建议如下",
+    "- **第一周：**",
+    "1. 读第一章",
+    "2、做练习",
+    "- [ ] 复盘",
+    "- [x] 旧任务",
+    "• **整理错题**",
+    "- https://example.org/",
+    "~~~",
+    "- 代码块",
+    "~~~",
+    "- <img src=x>",
+  ].join("\r\n");
+  assert.deepEqual(suggestedSteps(answer), ["读第一章", "做练习", "复盘", "整理错题"]);
+  assert.deepEqual(suggestedSteps("请告诉我学习目标。"), []);
+  assert.equal(suggestedSteps("- 练习\n".repeat(15)).length, 8);
+});
+
+test("挑选任务只追加新项目，保留已有进度、草稿和今日关联，重复确认无效", () => {
+  const old = { id: "old", name: "阅读 Unit 1", done: true };
+  const plan = { id: "plan", name: "英语", goal: "阅读", steps: [old] };
+  const state = { ...defaults, plans: [plan], tasks: [old] };
+  const names = ["  阅读  UNIT １ ", " ", "听力", " 听力 ", "字".repeat(81), " 写作 "];
+  assert.deepEqual(reviewSteps(plan, names), [
+    "任务重复",
+    "请填写任务",
+    "",
+    "任务重复",
+    "请缩短到 80 字以内",
+    "",
+  ]);
+  const next = appendSteps(plan, names);
+  assert.deepEqual(
+    next.steps.map((t) => t.name),
+    ["阅读 Unit 1", "听力", "写作"],
+  );
+  assert.equal(next.steps[0], old);
+  assert.equal(next.steps[0].done, true);
+  assert.ok(next.steps.slice(1).every((t) => !t.done));
+  assert.equal(new Set(next.steps.map((t) => t.id)).size, 3);
+  assert.equal(appendSteps(next, names), next);
+  assert.equal(plan.steps.length, 1);
+  assert.equal(state.plans[0], plan);
+  const saved = savePlan(state, next);
+  assert.equal(saved.plans[0], next);
+  assert.deepEqual(saved.tasks, [old]);
+});
 
 test("旧版任务保留内容和完成状态，并迁移为稳定 ID", () => {
   const state = restoreStudy(

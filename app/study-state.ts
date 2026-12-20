@@ -40,6 +40,55 @@ export type Plan = {
 export function newId() {
   return crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
+
+// Model output is plain text. Only list items are eligible for manual review.
+export function suggestedSteps(answer: string) {
+  const items: string[] = [];
+  let fence = "";
+  for (const raw of answer.split(/\r?\n/)) {
+    const line = raw.trim();
+    const marker = line.match(/^(```|~~~)/)?.[1];
+    if (marker) {
+      if (!fence) fence = marker;
+      else if (fence === marker) fence = "";
+      continue;
+    }
+    if (fence) continue;
+    const item = line.match(/^(?:[-*+•]\s+|\d{1,2}[.、．)）]\s*|[①-⑩]\s*)(.+)$/u)?.[1];
+    if (!item || /^\[[xX]\]/.test(item)) continue;
+    const name = item
+      .replace(/^\[ \]\s*/, "")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .trim();
+    if (!name || /[：:]$|https?:\/\/|[<>]/i.test(name)) continue;
+    items.push(name);
+    if (items.length === 8) break;
+  }
+  return items;
+}
+
+export function reviewSteps(plan: Plan, names: string[]) {
+  const key = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  const seen = new Set(plan.steps.map((step) => key(step.name)));
+  return names.map((value) => {
+    const name = value.trim();
+    const normalized = key(name);
+    if (!name) return "请填写任务";
+    if (name.length > 80) return "请缩短到 80 字以内";
+    if (seen.has(normalized)) return "任务重复";
+    seen.add(normalized);
+    return "";
+  });
+}
+
+export function appendSteps(plan: Plan, names: string[]): Plan {
+  const errors = reviewSteps(plan, names);
+  const added = names
+    .filter((_, i) => !errors[i])
+    .slice(0, 8)
+    .map((name) => ({ id: newId(), name: name.trim(), done: false }));
+  return added.length ? { ...plan, steps: [...plan.steps, ...added] } : plan;
+}
 // A scheduled step shares its ID with its today entry, even after renaming.
 export function changeTask(state: StudyState, task: Task) {
   const replace = (item: Task) => (item.id === task.id ? task : item);

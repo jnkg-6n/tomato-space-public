@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStudy } from "./study";
-import { newId, type Plan, savePlan, scenes, switchScene } from "./study-state";
+import { appendSteps, newId, type Plan, savePlan, scenes, switchScene } from "./study-state";
 import { Chat, CompanionButton } from "./xiaoyu";
 import "./plan-editor.css";
 
@@ -349,7 +349,25 @@ export function PlanEditor({ initial, back }: { initial: Plan; back: (id?: strin
           </div>
         </div>
         <div className="chatRail" hidden={!ai} data-scene={tone === "" ? s.scene : undefined}>
-          <Chat close={() => chat(false)} />
+          <Chat
+            plan={draft}
+            close={() => chat(false)}
+            onAddSteps={
+              edit
+                ? (names) => {
+                    const next = appendSteps(draft, names);
+                    if (next === draft) return;
+                    set(next);
+                    if (narrow()) chat(false);
+                    requestAnimationFrame(() =>
+                      root.current
+                        ?.querySelectorAll(".chapter .line")
+                        [steps.length]?.scrollIntoView({ block: "center" }),
+                    );
+                  }
+                : undefined
+            }
+          />
         </div>
       </div>
     </div>
