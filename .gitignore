@@ -10,3 +10,14 @@ out/
 *.log
 .vercel/
 .DS_Store
+Thumbs.db
+.wrangler/
+*.tomato
+
+# Local notes and unused design drafts
+/.local/
+/.local-docs/
+/PROJECT_HANDOFF.md
+/番茄空间-小岛设计与开发计划.md
+/番茄空间-调研与设计计划.md
+/design/xiaoyu/xiaoyu-v1.png

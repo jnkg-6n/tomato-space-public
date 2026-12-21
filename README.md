@@ -1,95 +1,92 @@
-# 番茄空间
+<div align="center">
 
-Next.js App Router、React、TypeScript 和 Three.js 实现的本地存储版学习站。当前包含专注计时、学习计划、今日任务、阅读摘录、环境音、灯屿签到和满勤庆典。
+<img src="app/icon.svg" width="64" alt="">
 
-## 本地开发
+# 番茄空间 · Tomato Space
 
-使用 Node.js 24 和 npm。在项目根目录执行以下命令。
+在自然声中专注，和小屿一起安排学习，结束时去灯屿点一盏灯。
 
-~~~sh
-npm ci
-npm run dev -- -H 127.0.0.1 -p 3130
-~~~
+[打开番茄空间](https://tomato-space.pages.dev/) · [体验灯屿满勤庆典](https://tomato-space.pages.dev/island/demo) · [本地开发](docs/development.md) · [部署指南](docs/deployment.md)
 
-- 本机 Next.js 的「账号与同步」连接正式站，登录后会同步真实记录，管理员操作也会生效。仅在可信代码环境使用。不同端口需分别登录。纯测试请使用 CLOUD_SETUP.md 中的独立演示服务，演示服务不接受正式账号。
-- 首页位于 /，从顶部导航进入 /island。
-- /island/demo 使用独立内存数据演示满勤，刷新重置。此路由公开可访问，已标记为不索引。
-- 三维场景需要 WebGL 2。请用支持硬件加速的浏览器检查。
+</div>
 
-## 学习计划
+[![听雨湖居专注首页，左侧为番茄计时器，右侧为今日任务](docs/screenshots/home.webp)](https://tomato-space.pages.dev/)
 
-从首页顶栏打开「计划」，新建计划并填写目标，添加子任务后可用上下箭头排序。保存后选择「加入今日」，任务名称和完成状态在两处同步。移出今日不会删除计划进度。删除计划或移除子任务时，已加入今日的条目会作为独立任务保留。跨日后，完成项退出今日列表，计划内仍保留完成状态。
+## 从一次专注开始
 
-## 听雨书斋
+选一处喜欢的风景，打开雨声或海浪声。可以直接启动计时器，也可以在「计划」里写下目标，把其中一步加入今日任务。专注提前结束时，可以保存实际用时，完整轮数单独统计。
 
-从首页「阅读」批量导入 PDF、EPUB、TXT、Markdown，也可以新建 Markdown 文档。书架支持搜索、收藏、删除和继续阅读。正文可调字号，PDF 和 EPUB 可跳页或切换章节。TXT 和 Markdown 可编辑，点击「保存」生效。
-
-书架使用当前浏览器的 IndexedDB 数据库 tomato-reading，文件与阅读进度分开存储。旧版阅读摘录首次打开时复制为《阅读摘录》，保留原快照。删除该书后不会重复迁移。清理站点数据会移除书架，请另存重要资料。EPUB 只提取文字章节，不保留插图或原版式。Markdown 不加载外部图片或原始 HTML。PDF 使用本机提供的 PDF.js Worker 进行渲染。
-
-选中正文可以高亮、划线、复制或写笔记。点击「笔记」中的摘录可以定位原文。书签记录页码或章节和滚动位置，适合没有文字层的扫描件。笔记与书签随书籍一起保存在当前浏览器，删除书籍也会删除关联批注。「问 AI」仅在本地预填选段，可修改后再发送。
-
-小屿的学习、阅读和计划对话共用每日 10 次额度。启用后，点击发送会将问题和当前对话最近至多三轮有效问答发往 Cloudflare Workers AI，不自动上传书籍、计划和专注记录。聊天仅保留在当前页面。Next 本机模式使用本地示例。配置及计数规则见 [云端清单](CLOUD_SETUP.md)。
-
-## 邀请制账号与用量管理
-
-通过「头像 → 账号与同步」登录、注册、用恢复码重置密码。管理员可进入「站点管理」生成或撤销一次性邀请码、查看用量、暂停新增注册或云端写入。部署与限额见 [云账号启用清单](CLOUD_SETUP.md)。未配置云服务时保留游客模式。普通 next dev 不提供 Pages Functions。
-
-## 我的主页
-
-展开顶栏选择「主页」，或点击头像再选择「我的主页」。点击「编辑资料」修改昵称、个性签名、目标和头像。上传照片可拖动和缩放裁剪，保存后仅在本机保留方形头像。个人资料与手写经历保存在 `tomato-profile-v1`，随完整备份导出。恢复不含个人资料的旧备份会重置个人主页，请先备份本机数据。
-
-成长时间轴显示本机学习事件、复盘收获、点灯和个人经历。手写经历支持编辑、置顶和删除。相伴天数取本机资料创建日与足迹中可确认的最早日期，阅读书籍按足迹中的书籍 ID 去重。当前版本无需注册，使用同一浏览器配置的人可以看到同一份记录。
-
-## 本地备份与恢复
-
-点击右上角头像，进入「数据管理」，选择「导出完整备份」。请确认下载目录里已生成 `.tomato` 文件，再将文件保存到其他设备或安全位置。页面显示的是生成时间，浏览器无法确认文件是否最终保留。超过一周后，再次进入数据管理会看到提醒。
-
-备份包含已保存的学习快照、复盘与足迹、灯屿点灯与来访、季节偏好、书架正文、阅读进度和批注。EPUB 保留书架已提取的文字章节。正在运行的计时在副本中暂停。文件未加密，仅导入自己信任的备份。未保存的草稿、演示页数据和临时播放状态不在备份中。
-
-恢复前请保存编辑内容，回到首页，暂停计时并关闭其他番茄空间标签页。选择文件后，先校验版本和完整性，再显示本机与备份的数量对比。建议先导出本机数据。确认「替换并恢复」会覆盖本站全部学习数据，包括只存在于本机的书籍和历史记录。恢复期间请勿关闭或刷新页面，完成后页面会自动重新加载。跨日恢复沿用日常换日规则。
-
-## 日常维护
-
-| 命令 | 用途 |
+| 在哪里 | 可以做什么 |
 | --- | --- |
-| npm run format | Biome 格式化、整理导入并应用安全修复 |
-| npm run lint | 检查代码规范，遇到警告或错误时失败 |
-| npm run typecheck | 生成 Next.js 路由类型，运行严格类型检查 |
-| npm test | 执行阅读、计时、数据兼容和签到测试 |
-| npm run check | 依次执行规范、类型和单元测试 |
-| npm run verify | 完成上述检查并构建生产版本 |
+| 专注首页 | 在湖居、雪山、竹亭和海湾之间切换。每个场景有三条独立录音，分别记住选择 |
+| 学习计划 | 拆解目标、调整步骤顺序、查看累计投入。计划与今日任务同步名称和完成状态 |
+| 听雨书斋 | 导入 PDF、EPUB、TXT 和 Markdown，续读、批注、收藏或选段提问 |
+| 小屿 | 预览今日、近七天或当前计划摘要，编辑后发送。流式回复可随时停止，挑选任务后需手动保存计划 |
+| 学习足迹 | 回看每日事件、完整轮数与 7 天或 30 天趋势，补写每日复盘 |
+| 灯屿 | 在四季变化的三维小岛上亲手点灯，解锁纪念物，写信给未来的自己。需要 WebGL 2 |
+| 个人主页 | 编辑头像与目标，用时间轴回顾学习记录和手写经历 |
 
-使用两空格缩进和 LF。保留 CSS 响应式覆盖的现有顺序。新增测试文件时同步更新 package.json 的 test 命令。依赖变动时一起提交 package-lock.json。GitHub Actions 配置位于 .github/workflows/verify.yml，推送或提出合并请求时运行检查。
+游客可以直接开始学习。受邀用户登录后可跨设备同步计划、足迹和个人资料。**书架文件和批注留在当前浏览器**，换设备前请从「头像 → 数据管理」导出完整备份。详见[数据存储与迁移](docs/data-storage.md)。
 
-### 代码入口
+## 界面预览
 
-- app/study-state.ts 管理状态恢复、计时结算和跨日逻辑。app/study.tsx 负责浏览器存储、环境音与跨页面共享。
-- app/page.tsx 管理首页交互。app/island/Island.tsx 负责小岛界面与按需加载。
-- app/island/calendar.ts 管理日期和签到。scene.ts 负责三维生命周期与庆典，models.ts 提供建模工具，landscape、market、boardwalk、ferry 分别管理场景对象。
+| 制定计划 · 将一首诗拆成三个学习步骤 | 听雨书斋 · 读原文，记下自己的理解 |
+| :--- | :--- |
+| [![计划编辑器与小屿侧栏](docs/screenshots/plans.webp)](docs/screenshots/plans.webp) | [![山居秋暝阅读笔记](docs/screenshots/reading.webp)](docs/screenshots/reading.webp) |
+| **小屿 · 从学习记录开始对话** | **学习足迹 · 回顾一周的专注时间** |
+| [![小屿学习浮窗与摘要入口](docs/screenshots/xiaoyu.webp)](docs/screenshots/xiaoyu.webp) | [![学习日历与七天专注趋势](docs/screenshots/footprints.webp)](docs/screenshots/footprints.webp) |
 
-## 部署到 Cloudflare Pages
+### 灯屿 · 一天一盏灯
 
-在 Cloudflare Pages 导入 GitHub 私有仓库，授权范围选择本仓库。生产分支选 `main`，构建命令填 `npm run verify`，输出目录填 `out`。在构建环境里设置 `NODE_VERSION=24`。Pages 自动提供 `CF_PAGES=1`，构建时会导出静态站点。
+[![春日灯屿的渡船与沿岸灯火，四月还差最后一盏灯](docs/screenshots/island.webp)](https://tomato-space.pages.dev/island/demo)
 
-在 PowerShell 中可用 `$env:CF_PAGES="1"` 后执行 `npm run verify` 验证相同的构建。验证完成后用 `Remove-Item Env:CF_PAGES` 恢复默认的 Node.js 构建模式。
+在[演示岛](https://tomato-space.pages.dev/island/demo)点亮最后一盏灯，体验满勤庆典。刷新即可重新体验。以上截图来自隔离环境，学习记录均为示例。
 
-## 部署到 Node.js 服务
+## 本地快速体验
 
-在独立的发布目录内安装并构建，避免改写正在运行的版本。构建阶段需要开发依赖。
+准备 Node.js 24 和 npm。在仓库根目录使用 PowerShell 启动隔离环境，无需生产密钥。
 
-~~~sh
+```powershell
 npm ci
-npm run verify
-npm audit --omit=dev
-npm run start -- -H 127.0.0.1 -p 3000
-~~~
+if ($LASTEXITCODE -ne 0) { throw "依赖安装失败" }
+$env:CF_PAGES = '1'
+try {
+  npm run verify
+  if ($LASTEXITCODE -eq 0) { node tests/preview.mjs 3151 }
+} finally {
+  Remove-Item Env:CF_PAGES -ErrorAction SilentlyContinue
+}
+```
 
-上述监听地址适用于同机反向代理。配置域名与 HTTPS，将请求转发到本机 3000 端口。容器平台若要求监听所有网卡，按平台要求设置主机和端口。托管平台可直接使用 Next.js 项目类型，安装命令 npm ci，构建命令 npm run verify。目前无必填环境变量。
+打开 [127.0.0.1:3151](http://127.0.0.1:3151)。账号使用内存数据库，AI 回复为本地示例。按 Ctrl+C 停止服务。
 
-发布后验证首页、静态资源、进入和退出小岛、计时连续性、刷新后任务恢复、签到日历及演示聚会。保留上一个可用构建，异常时切回上一版本并重启服务。
+> [!WARNING]
+> 普通 `npm run dev` 的账号接口会连接正式站。测试注册、同步、恢复和管理员操作请使用上面的隔离环境。
 
-## 公开使用前的数据边界
+## 技术架构
 
-任务、摘录和计时使用浏览器 localStorage 的 tomato-space-v1，签到使用 dengyu:YYYY-MM-DD。浏览器按协议、主机和端口区分存储。开发地址里的历史记录不会自动出现在正式域名下。清理站点数据会删除本地记录，共用浏览器配置的用户可看到同一份记录。多个标签页同时编辑学习数据时可能互相覆盖。
+```mermaid
+flowchart LR
+  Browser["Next.js · React"] --> Local["localStorage · IndexedDB"]
+  Browser --> Account["/api/account"]
+  Browser --> AI["/api/ai"]
+  Account --> Cloud["Supabase Auth · PostgreSQL"]
+  AI -->|预留额度| Cloud
+  AI --> Model["Workers AI"]
+  Model -->|流式回复| AI
+  AI -->|SSE| Browser
+```
 
-云账号使用独立键前缀与书架数据库。登录后会上传个人资料、头像、经历、计划、任务、偏好、学习快照、足迹和灯屿记录。足迹中可能包含书名与阅读进度，旧学习快照可包含旧摘录。书架文件和批注仅在设备上保存。退出登录后本机缓存仍存在，共用电脑请使用独立的浏览器配置。首次访问会展示示例任务。签到按设备本地日期计算，适合个人自律。
+| 层级 | 技术与代码入口 |
+| --- | --- |
+| 页面与交互 | [app/](app/) · Next.js 16 App Router、React 19、TypeScript、CSS、Lucide |
+| 三维与阅读 | [灯屿](app/island/) · Three.js、WebGL 2 · [阅读器](app/reader.tsx) · PDF.js、fflate、React Markdown |
+| 服务与数据 | [Pages Functions](functions/api/) · Workers AI、[Supabase 迁移](supabase/migrations/)、IndexedDB、idb |
+| 构建与验证 | [测试](tests/) · Node Test Runner、PGlite、Biome、[GitHub Actions](.github/workflows/verify.yml)、Cloudflare Pages |
+
+## 项目文档
+
+- [系统架构](docs/architecture.md) — 从页面状态、计时结算到三维场景和 AI 数据流。
+- [开发指南](docs/development.md) — 选择运行模式，调试、测试和构建项目。
+- [部署指南](docs/deployment.md) — 配置 Pages、邀请制账号、数据库和可选 AI 服务。
+- [数据存储与迁移](docs/data-storage.md) — 核对同步范围，处理冲突，导出与恢复备份。
